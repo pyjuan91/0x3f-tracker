@@ -1,3 +1,4 @@
+pub mod leetcode;
 pub mod models;
 pub mod storage;
 
