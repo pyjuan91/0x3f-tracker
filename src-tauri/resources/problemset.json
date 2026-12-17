@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T08:34:45.763Z",
+  "generated_at": "2026-12-17T08:46:33.997Z",
   "topics": [
     {
       "id": "sliding_window",
@@ -2330,14 +2330,6 @@
               "title": "Longest Substring Of All Vowels in Order",
               "difficulty": 2,
               "score": 1580,
-              "is_premium": false
-            },
-            {
-              "id": "2765",
-              "slug": "longest-alternating-subarray",
-              "title": "Longest Alternating Subarray",
-              "difficulty": 1,
-              "score": 1581,
               "is_premium": false
             },
             {
@@ -15052,28 +15044,12 @@
                   "is_premium": false
                 },
                 {
-                  "id": "3739",
-                  "slug": "count-subarrays-with-majority-element-ii",
-                  "title": "Count Subarrays With Majority Element II",
-                  "difficulty": 3,
-                  "score": 2090,
-                  "is_premium": false
-                },
-                {
                   "id": "4051",
                   "slug": "count-subarrays-with-distant-sums",
                   "title": "Count Subarrays with Distant Sums",
                   "difficulty": 3,
                   "score": 2140,
                   "is_premium": false
-                },
-                {
-                  "id": "2031",
-                  "slug": "count-subarrays-with-more-ones-than-zeros",
-                  "title": "Count Subarrays With More Ones Than Zeros",
-                  "difficulty": 2,
-                  "score": null,
-                  "is_premium": true
                 },
                 {
                   "id": "437",
@@ -31562,39 +31538,7 @@
               "slug": "longest-almost-palindromic-substring",
               "title": "Longest Almost-Palindromic Substring",
               "difficulty": 2,
-              "score": null,
-              "is_premium": false
-            },
-            {
-              "id": "3504",
-              "slug": "longest-palindrome-after-substring-concatenation-ii",
-              "title": "Longest Palindrome After Substring Concatenation II",
-              "difficulty": 3,
-              "score": null,
-              "is_premium": false
-            },
-            {
-              "id": "5",
-              "slug": "longest-palindromic-substring",
-              "title": "Longest Palindromic Substring",
-              "difficulty": 2,
-              "score": null,
-              "is_premium": false
-            },
-            {
-              "id": "3844",
-              "slug": "longest-almost-palindromic-substring",
-              "title": "Longest Almost-Palindromic Substring",
-              "difficulty": 2,
               "score": 1990,
-              "is_premium": false
-            },
-            {
-              "id": "2472",
-              "slug": "maximum-number-of-non-overlapping-palindrome-substrings",
-              "title": "Maximum Number of Non-overlapping Palindrome Substrings",
-              "difficulty": 3,
-              "score": 2013,
               "is_premium": false
             },
             {
@@ -31603,6 +31547,14 @@
               "title": "Longest Palindrome After Substring Concatenation II",
               "difficulty": 3,
               "score": 2398,
+              "is_premium": false
+            },
+            {
+              "id": "2472",
+              "slug": "maximum-number-of-non-overlapping-palindrome-substrings",
+              "title": "Maximum Number of Non-overlapping Palindrome Substrings",
+              "difficulty": 3,
+              "score": 2013,
               "is_premium": false
             },
             {

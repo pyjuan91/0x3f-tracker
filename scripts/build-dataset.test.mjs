@@ -74,3 +74,31 @@ test("records untranslated Chinese headings in untranslated set", () => {
   assert.equal(out, "未知新章节");
   assert.equal(untranslated.has("未知新章节"), true);
 });
+
+test("deduplicates identical problem slugs within the same section", () => {
+  const rawTopic = {
+    title: "Sliding Window",
+    last_update: "2026-11-15",
+    children: [
+      {
+        id: "s6",
+        title: "Grouped Loops",
+        problems: [
+          { id: "2760", title: "A", slug: "longest-alternating-subarray", score: null, isPremium: false },
+          { id: "2760", title: "A", slug: "longest-alternating-subarray", score: 1420, isPremium: false },
+        ],
+        children: [],
+      },
+    ],
+  };
+  const catalog = new Map([
+    [
+      "longest-alternating-subarray",
+      { frontendId: "2760", title: "Longest Even Odd Subarray With Threshold", difficulty: 1, paidOnly: false },
+    ],
+  ]);
+  const untranslated = new Set();
+  const result = transformTopic("sliding_window", rawTopic, catalog, {}, untranslated);
+  assert.equal(result.children[0].problems.length, 1);
+  assert.equal(result.children[0].problems[0].score, 1420);
+});

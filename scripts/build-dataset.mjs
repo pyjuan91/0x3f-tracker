@@ -38,18 +38,29 @@ export function translateHeading(rawTitle, translations, untranslated) {
 
 function transformNode(topicKey, rawNode, catalog, translations, untranslated) {
   const problems = [];
+  const seenInNode = new Map();
   for (const p of rawNode.problems ?? []) {
     if (!p?.slug) continue;
     const entry = catalog.get(p.slug);
     if (!entry) continue; // Filter CN-only or non-leetcode.com problems
-    problems.push({
+    const score = typeof p.score === "number" ? Math.round(p.score) : null;
+    const existing = seenInNode.get(p.slug);
+    if (existing) {
+      if (existing.score === null && score !== null) {
+        existing.score = score;
+      }
+      continue;
+    }
+    const item = {
       id: entry.frontendId || String(p.id ?? ""),
       slug: p.slug,
       title: entry.title,
       difficulty: entry.difficulty,
-      score: typeof p.score === "number" ? Math.round(p.score) : null,
+      score,
       is_premium: Boolean(entry.paidOnly || p.isPremium),
-    });
+    };
+    seenInNode.set(p.slug, item);
+    problems.push(item);
   }
 
   const children = [];

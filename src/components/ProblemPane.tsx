@@ -108,7 +108,7 @@ export function ProblemPane({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {group.problems.map((problem) => {
+                      {group.problems.map((problem, idx) => {
                         const status: SolveStatus =
                           statuses[problem.slug] ?? "todo";
                         const diff =
@@ -124,7 +124,7 @@ export function ProblemPane({
 
                         return (
                           <tr
-                            key={`${group.id}-${problem.slug}`}
+                            key={`${group.id}-${problem.slug}-${idx}`}
                             data-status={status}
                             className={`transition-colors ${rowBg}`}
                           >

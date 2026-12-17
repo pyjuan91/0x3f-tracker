@@ -4,13 +4,41 @@ use crate::models::{AuthState, CachedProgress, LeetCodeSession};
 use crate::storage::save_cache;
 use crate::webview_sync::fetch_progress_via_webview;
 use chrono::Utc;
+use std::collections::HashSet;
 use std::time::Duration;
+use tauri::webview::NewWindowResponse;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use url::Url;
 
 pub const LOGIN_WINDOW_LABEL: &str = "leetcode-login";
 pub const LEETCODE_ORIGIN: &str = "https://leetcode.com";
 pub const LEETCODE_LOGIN_URL: &str = "https://leetcode.com/accounts/login/";
+
+pub struct LoginPollTracker {
+    rejected: HashSet<String>,
+}
+
+impl LoginPollTracker {
+    pub fn new(initial_rejected: Option<String>) -> Self {
+        let mut rejected = HashSet::new();
+        if let Some(tok) = initial_rejected.filter(|s| !s.trim().is_empty()) {
+            rejected.insert(tok);
+        }
+        Self { rejected }
+    }
+
+    pub fn should_verify(&self, token: &str) -> bool {
+        !token.trim().is_empty() && !self.rejected.contains(token)
+    }
+
+    pub fn mark_rejected(&mut self, token: String) {
+        self.rejected.insert(token);
+    }
+}
+
+pub fn is_allowed_oauth_popup(url: &Url) -> bool {
+    url.scheme() == "https"
+}
 
 pub fn extract_session_from_cookies(cookies: &[(String, String)]) -> Option<LeetCodeSession> {
     let mut leetcode_session: Option<String> = None;
@@ -44,17 +72,36 @@ pub fn open_login_window(app: AppHandle) -> Result<(), String> {
         return Ok(());
     }
 
+    let stale_token = {
+        let state = app.state::<AppState>();
+        let expired = *state.session_expired.lock().unwrap();
+        if expired {
+            state.credentials.load().map(|s| s.leetcode_session)
+        } else {
+            None
+        }
+    };
+
     let login_url = Url::parse(LEETCODE_LOGIN_URL).map_err(|e| e.to_string())?;
     let window = WebviewWindowBuilder::new(&app, LOGIN_WINDOW_LABEL, WebviewUrl::External(login_url))
         .title("Sign in to LeetCode")
         .inner_size(960.0, 720.0)
         .user_agent(DESKTOP_USER_AGENT)
+        .on_new_window(|url, _features| {
+            if is_allowed_oauth_popup(&url) {
+                NewWindowResponse::Allow
+            } else {
+                NewWindowResponse::Deny
+            }
+        })
         .build()
         .map_err(|e| format!("failed to open login window: {e}"))?;
 
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
         let origin = Url::parse(LEETCODE_ORIGIN).expect("valid origin URL");
+        let mut tracker = LoginPollTracker::new(stale_token);
+
         loop {
             tokio::time::sleep(Duration::from_secs(1)).await;
 
@@ -74,11 +121,14 @@ pub fn open_login_window(app: AppHandle) -> Result<(), String> {
                 continue;
             };
 
-            // Verify session & perform initial sync
+            if !tracker.should_verify(&session.leetcode_session) {
+                continue;
+            }
+
             let parsed = match fetch_progress_http(&session).await {
                 Ok(p) => Ok(p),
                 Err(SyncError::CloudflareChallenge) => {
-                    fetch_progress_via_webview(&app_handle).await
+                    fetch_progress_via_webview(&app_handle, Some(&session)).await
                 }
                 Err(e) => Err(e),
             };
@@ -113,12 +163,9 @@ pub fn open_login_window(app: AppHandle) -> Result<(), String> {
                     let _ = window.close();
                     break;
                 }
-                Err(SyncError::Unauthenticated) => {
-                    // Stale cookie before login finished; keep polling
-                    continue;
-                }
                 Err(_) => {
-                    // Keep polling until user completes or closes window
+                    // Reject this token until the cookie actually changes
+                    tracker.mark_rejected(session.leetcode_session);
                     continue;
                 }
             }
@@ -162,5 +209,31 @@ mod tests {
         assert_eq!(session.leetcode_session, "sess-val");
         assert_eq!(session.csrftoken.as_deref(), Some("csrf-val"));
         assert_eq!(session.cf_clearance.as_deref(), Some("cf-val"));
+    }
+
+    #[test]
+    fn login_poll_tracker_skips_stale_or_rejected_token_until_changed() {
+        let mut tracker = LoginPollTracker::new(Some("expired-token".to_string()));
+        assert!(!tracker.should_verify("expired-token"));
+        assert!(tracker.should_verify("fresh-token-1"));
+        tracker.mark_rejected("fresh-token-1".to_string());
+        assert!(!tracker.should_verify("fresh-token-1"));
+        assert!(tracker.should_verify("fresh-token-2"));
+    }
+
+    #[test]
+    fn is_allowed_oauth_popup_allows_https_and_rejects_non_https() {
+        assert!(is_allowed_oauth_popup(
+            &Url::parse("https://accounts.google.com/o/oauth2/auth").unwrap()
+        ));
+        assert!(is_allowed_oauth_popup(
+            &Url::parse("https://github.com/login/oauth/authorize").unwrap()
+        ));
+        assert!(!is_allowed_oauth_popup(
+            &Url::parse("http://insecure.example.com").unwrap()
+        ));
+        assert!(!is_allowed_oauth_popup(
+            &Url::parse("file:///etc/passwd").unwrap()
+        ));
     }
 }

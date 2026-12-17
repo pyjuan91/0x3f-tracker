@@ -82,9 +82,11 @@ pub async fn import_manual_session(
 
     let parsed = match fetch_progress_http(&session).await {
         Ok(p) => p,
-        Err(SyncError::CloudflareChallenge) => fetch_progress_via_webview(&app)
-            .await
-            .map_err(|e| e.to_string())?,
+        Err(SyncError::CloudflareChallenge) => {
+            fetch_progress_via_webview(&app, Some(&session))
+                .await
+                .map_err(|e| e.to_string())?
+        }
         Err(e) => return Err(e.to_string()),
     };
 
@@ -134,7 +136,9 @@ pub async fn sync_progress(
 
     let parsed = match fetch_progress_http(&session).await {
         Ok(p) => Ok(p),
-        Err(SyncError::CloudflareChallenge) => fetch_progress_via_webview(&app).await,
+        Err(SyncError::CloudflareChallenge) => {
+            fetch_progress_via_webview(&app, Some(&session)).await
+        }
         Err(e) => Err(e),
     };
 
