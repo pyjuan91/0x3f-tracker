@@ -38,7 +38,8 @@ struct StatStatusPair {
 
 #[derive(Deserialize)]
 struct StatEntry {
-    question__title_slug: Option<String>,
+    #[serde(rename = "question__title_slug")]
+    question_title_slug: Option<String>,
 }
 
 pub fn build_cookie_header(session: &LeetCodeSession) -> String {
@@ -85,7 +86,7 @@ pub fn parse_problems_all_response(status_code: u16, body: &str) -> Result<Parse
 
     let mut statuses = HashMap::new();
     for pair in payload.stat_status_pairs.unwrap_or_default() {
-        let Some(slug) = pair.stat.and_then(|s| s.question__title_slug) else {
+        let Some(slug) = pair.stat.and_then(|s| s.question_title_slug) else {
             continue;
         };
         match pair.status.as_deref() {
