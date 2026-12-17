@@ -109,7 +109,9 @@ pub async fn import_manual_session(
 
 #[tauri::command]
 pub fn sign_out(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    state.credentials.clear()?;
+    // Finish the rest of the sign-out even if this fails, so the UI and cookies
+    // match what is actually left, then report the failure.
+    let cleared = state.credentials.clear();
     clear_webview_cookies(&app);
     *state.session_expired.lock().unwrap() = false;
     {
@@ -122,7 +124,7 @@ pub fn sign_out(app: AppHandle, state: State<'_, AppState>) -> Result<(), String
     let auth = current_auth_state(&state);
     let _ = app.emit("auth-changed", &auth);
     let _ = app.emit("progress-updated", state.cache.lock().unwrap().clone());
-    Ok(())
+    cleared
 }
 
 #[tauri::command]

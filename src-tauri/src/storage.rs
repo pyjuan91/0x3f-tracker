@@ -178,7 +178,14 @@ impl CredentialStore for KeyringCredentialStore {
 
     fn clear(&self) -> Result<(), String> {
         let file = self.fallback.clear();
-        let secret = self.backend.as_ref().map_or(Ok(()), |b| b.delete());
+        let secret = self.backend.as_ref().map_or(Ok(()), |backend| {
+            backend.delete()?;
+            // Check: the macOS keychain API used here ignores failed deletes.
+            match backend.get()? {
+                None => Ok(()),
+                Some(_) => Err("the saved session could not be deleted".to_string()),
+            }
+        });
         file.and(secret)
     }
 }
@@ -197,6 +204,7 @@ mod tests {
         fail_set: bool,
         forget_set: bool,
         fail_delete: bool,
+        forget_delete: bool,
     }
 
     impl SecretBackend for FakeBackend {
@@ -218,7 +226,9 @@ mod tests {
             if self.fail_delete {
                 return Err("delete failed".to_string());
             }
-            *self.value.lock().unwrap() = None;
+            if !self.forget_delete {
+                *self.value.lock().unwrap() = None;
+            }
             Ok(())
         }
     }
@@ -373,6 +383,21 @@ mod tests {
         let store = KeyringCredentialStore::with_backend(Some(Box::new(backend)), path.clone());
         assert!(store.clear().is_err());
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn keyring_store_clear_reports_item_that_survives_delete() {
+        let dir = tempdir().unwrap();
+        let backend = FakeBackend {
+            forget_delete: true,
+            ..Default::default()
+        };
+        let store = KeyringCredentialStore::with_backend(
+            Some(Box::new(backend)),
+            dir.path().join("creds.json"),
+        );
+        store.save(&session("a")).unwrap();
+        assert!(store.clear().is_err());
     }
 
     #[cfg(target_os = "macos")]
