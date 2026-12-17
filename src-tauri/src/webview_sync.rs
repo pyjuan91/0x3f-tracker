@@ -1,4 +1,4 @@
-use crate::leetcode::{ParsedSync, SyncError, DESKTOP_USER_AGENT};
+use crate::leetcode::{ParsedSync, SyncError};
 use crate::models::{LeetCodeSession, SolveStatus};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -182,7 +182,7 @@ pub async fn fetch_progress_via_webview(
         .title("LeetCode Verification")
         .inner_size(900.0, 680.0)
         .visible(false)
-        .user_agent(DESKTOP_USER_AGENT)
+        // Keep the engine's real user agent: Cloudflare rejects a mismatched one.
         .initialization_script(SYNC_INIT_SCRIPT)
         .on_document_title_changed(move |win, title| {
             if title == "__OX3F_CF__" {
