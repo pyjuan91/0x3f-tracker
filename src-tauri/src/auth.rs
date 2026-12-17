@@ -1,5 +1,5 @@
 use crate::commands::AppState;
-use crate::leetcode::{fetch_progress_http, SyncError, DESKTOP_USER_AGENT};
+use crate::leetcode::{fetch_progress_http, SyncError};
 use crate::models::{AuthState, CachedProgress, LeetCodeSession};
 use crate::storage::save_cache;
 use crate::webview_sync::fetch_progress_via_webview;
@@ -86,7 +86,7 @@ pub fn open_login_window(app: AppHandle) -> Result<(), String> {
     let window = WebviewWindowBuilder::new(&app, LOGIN_WINDOW_LABEL, WebviewUrl::External(login_url))
         .title("Sign in to LeetCode")
         .inner_size(960.0, 720.0)
-        .user_agent(DESKTOP_USER_AGENT)
+        // Keep the engine's real user agent: Cloudflare rejects a mismatched one.
         .on_new_window(|url, _features| {
             if is_allowed_oauth_popup(&url) {
                 NewWindowResponse::Allow
