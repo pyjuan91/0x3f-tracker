@@ -2,6 +2,7 @@
   "name": "0x3f-tracker",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +11,7 @@
     "test": "vitest run",
     "dataset:build": "node scripts/build-dataset.mjs",
     "dataset:test": "node --test scripts/build-dataset.test.mjs",
+    "release:test": "node --test scripts/check-version.test.mjs scripts/update-tap.test.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

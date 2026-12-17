@@ -226,6 +226,23 @@ describe("App integration", () => {
     });
   });
 
+  it("stays signed in and shows the error when sign-out fails", async () => {
+    vi.mocked(tauriApi.signOut).mockRejectedValue(
+      "failed to delete from keychain"
+    );
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole("button", { name: /Sign Out/i }));
+
+    expect(
+      await screen.findByText(/failed to delete from keychain/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Sign Out/i })
+    ).toBeInTheDocument();
+  });
+
   it("clicking Sync invokes syncProgress and updates UI status", async () => {
     const updated: CachedProgress = {
       ...cachedProgress,

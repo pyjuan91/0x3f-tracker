@@ -128,7 +128,12 @@ export default function App() {
 
   const handleSignOut = async () => {
     setSyncError(null);
-    await tauriApi.signOut();
+    try {
+      await tauriApi.signOut();
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : String(err));
+      return;
+    }
     setAuth({
       signed_in: false,
       username: null,

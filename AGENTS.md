@@ -17,7 +17,7 @@
   - `src-tauri/src/lib.rs` — app setup, `AppState` wiring, `include_str!` dataset embedding, IPC handler registration
   - `src-tauri/src/commands.rs` — Tauri command handlers & `build_problem_url`
   - `src-tauri/src/models.rs` — Rust domain models (`serde`)
-  - `src-tauri/src/storage.rs` — atomic `cache.json` persistence & `KeyringCredentialStore` / `FileCredentialStore`
+  - `src-tauri/src/storage.rs` — atomic `cache.json` persistence & `KeyringCredentialStore` (macOS `KeychainBackend`) / `FileCredentialStore`
   - `src-tauri/src/leetcode.rs` — HTTP sync client (`fetch_progress_http`) & Cloudflare detection (`SyncError::CloudflareChallenge`)
   - `src-tauri/src/auth.rs` — embedded login WebView (`leetcode-login`), cookie extraction, OAuth popup filtering
   - `src-tauri/src/webview_sync.rs` — Cloudflare fallback sync WebView (`leetcode-sync`) using `document.title` chunked IPC
@@ -28,6 +28,10 @@
   - `scripts/build-dataset.mjs` — fetches upstream 0x3f study plans + `leetcode.com/graphql`, outputs `src-tauri/resources/problemset.json`
   - `scripts/build-dataset.test.mjs` — Node built-in test suite for dataset transforms
   - `scripts/translations.json` — curated Chinese-to-English heading translations
+- Release tooling (macOS only; steps in `README.md`):
+  - `.github/workflows/release.yml` — builds a draft release from a `v*` tag; a manual run is a rehearsal
+  - `scripts/check-version.mjs` — fails when the tag and the manifest versions disagree
+  - `scripts/update-tap.sh` + `scripts/cask-template.rb` — point `pyjuan91/homebrew-tap` at a published release
 
 ## Commands
 
@@ -37,6 +41,7 @@
 | Typecheck & frontend build | `npm run build` |
 | Frontend tests (Vitest) | `npm test` |
 | Dataset pipeline tests (`node:test`) | `npm run dataset:test` |
+| Release script tests (`node:test`) | `npm run release:test` |
 | Rust backend tests | `cargo test --manifest-path src-tauri/Cargo.toml` |
 | Rebuild bundled dataset (network) | `npm run dataset:build` |
 
@@ -64,7 +69,8 @@
 
 ## Security & Privacy Guardrails
 
-- **Credential confidentiality**: Session cookies (`LEETCODE_SESSION`, `csrftoken`, `cf_clearance`) are persisted via OS keychain (`com.ox3f.tracker` / `leetcode-session`) with a `0600` file fallback (`credentials.json`). Never log, print, commit, or send credentials to any host other than `leetcode.com`.
+- **Credential confidentiality**: Session cookies (`LEETCODE_SESSION`, `csrftoken`, `cf_clearance`) are persisted in the macOS keychain (`com.ox3f.tracker` / `leetcode-session`), with a `0600` file (`credentials.json`) as the fallback there and the only store on other platforms. Never log, print, commit, or send credentials to any host other than `leetcode.com`.
+- **No silent quarantine removal**: releases are not notarized. The cask must leave the first-launch approval to the user.
 - **Atomic cache writes**: `storage::save_cache` writes to a `.json.tmp` sibling and renames atomically; preserve this pattern for local state persistence.
 - **WebView capability isolation**: `src-tauri/capabilities/default.json` grants Tauri permissions only to `"windows": ["main"]`. Never grant IPC capabilities to external WebView windows (`leetcode-login`, `leetcode-sync`).
 - **Strict URL validation**: `commands::build_problem_url` allows only ASCII lowercase letters, digits, and `-` in problem slugs before opening via `tauri-plugin-opener`. Keep strict validation on any external URL construction.
