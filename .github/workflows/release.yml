@@ -41,7 +41,9 @@ jobs:
         run: |
           app="$BUNDLE_DIR/macos/0x3f LeetCode Tracker.app"
           codesign --verify --deep --strict "$app"
-          lipo "$app"/Contents/MacOS/* -verify_arch x86_64 arm64
+          archs=$(lipo -archs "$app"/Contents/MacOS/*)
+          echo "Architectures: $archs"
+          [[ "$archs" == *x86_64* && "$archs" == *arm64* ]]
 
       - name: Name the disk image
         run: |
