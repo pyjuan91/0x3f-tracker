@@ -3,6 +3,7 @@ name = "ox3f-tracker"
 version = "0.1.0"
 description = "Cross-platform desktop tracker for 0x3f's LeetCode problem set"
 authors = ["0x3f-tracker"]
+license = "MIT"
 edition = "2021"
 
 [lib]
