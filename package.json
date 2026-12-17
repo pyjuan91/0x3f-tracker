@@ -10,6 +10,7 @@
     "test": "vitest run",
     "dataset:build": "node scripts/build-dataset.mjs",
     "dataset:test": "node --test scripts/build-dataset.test.mjs",
+    "release:test": "node --test scripts/check-version.test.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
