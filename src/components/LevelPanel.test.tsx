@@ -107,4 +107,12 @@ describe("LevelPanel", () => {
     );
     expect(screen.getByText("No problems match the current filter.")).toBeTruthy();
   });
+
+  it("group heading shows its own count", () => {
+    renderPanel({ a: "ac" });
+    const h = screen.getByText(/§2\.1\.1 Basics/).closest("div") as HTMLElement;
+    expect(within(h).getByLabelText("1 of 1 solved")).toHaveTextContent("1/1");
+    const h2 = screen.getByText(/§2\.1\.2 Advanced/).closest("div") as HTMLElement;
+    expect(within(h2).getByLabelText("0 of 1 solved")).toHaveTextContent("0/1");
+  });
 });

@@ -10,6 +10,7 @@
   --ink: #1d1b17;
   --mute: #625c51;
   --ok: #15803d;
+  --on-ok: #ffffff;
   --warn: #b45309;
   --easy: #15803d;
   --medium: #b45309;
@@ -25,6 +26,7 @@
     --ink: #f1f4f9;
     --mute: #a9b8cc;
     --ok: #4ade80;
+    --on-ok: #052e16;
     --warn: #fbbf24;
     --easy: #4ade80;
     --medium: #fbbf24;

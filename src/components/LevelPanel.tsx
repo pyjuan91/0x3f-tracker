@@ -90,7 +90,10 @@ export function LevelPanel({
                           </span>
                         )}
                       </span>
-                      <span className="tabular-nums text-(--mute)">
+                      <span
+                        aria-label={`${gs.ac} of ${gs.total} solved`}
+                        className="tabular-nums text-(--mute)"
+                      >
                         {gs.ac}/{gs.total}
                       </span>
                     </div>
@@ -110,7 +113,7 @@ export function LevelPanel({
                             {status === "ac" ? (
                               <span
                                 aria-label="Accepted"
-                                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-(--ok) text-white"
+                                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-(--ok) text-(--on-ok)"
                               >
                                 <Check className="h-3.5 w-3.5" />
                               </span>
@@ -134,7 +137,7 @@ export function LevelPanel({
                           <button
                             type="button"
                             onClick={() => onOpenProblem(problem.slug)}
-                            className="group inline-flex min-w-0 flex-1 items-center gap-1.5 text-left font-medium hover:text-(--wc)"
+                            className="group inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left font-medium outline-(--wc,var(--ink)) hover:text-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
                             <span className="truncate">{problem.title}</span>
                             {problem.is_premium && (
