@@ -116,20 +116,19 @@ export default function App() {
   const runSync = useCallback(async (manual: boolean) => {
     setSyncing(true);
     setSyncError(null);
-    // Snapshot before awaiting: the progress-updated event can land first.
-    const before0 = latest.current;
+    // Snapshot statuses before awaiting: the progress-updated event can land first.
+    const prevStatuses = latest.current.progress.statuses;
     try {
       const updated = await tauriApi.syncProgress();
       if (!mounted.current) return;
       if (manual) {
-        const { view: v, hidePremium: hp, problemset: ps, progress: prev } =
-          before0;
+        const { view: v, hidePremium: hp, problemset: ps } = latest.current;
         const topic =
           v.screen === "world"
             ? ps?.topics.find((t) => t.id === v.topicId)
             : undefined;
         if (topic) {
-          const before = levelStates(topic, prev.statuses, hp);
+          const before = levelStates(topic, prevStatuses, hp);
           const after = levelStates(topic, updated.statuses, hp);
           const popped = new Set<string>();
           for (const [id, state] of after) {
