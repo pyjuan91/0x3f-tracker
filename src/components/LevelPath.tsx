@@ -21,12 +21,22 @@ function nodeName(level: Level, isContinue: boolean): string {
   return name;
 }
 
+function metaText(level: Level): string {
+  const parts: string[] = [];
+  if (level.state === "done" || level.state === "progress") {
+    parts.push(`${level.required.ac}/${level.required.total}`);
+  }
+  if (level.optional) parts.push("optional");
+  if (level.state === "empty") parts.push("no problems with this filter");
+  return parts.length ? `· ${parts.join(" · ")}` : "";
+}
+
 function nodeSurface(state: Level["state"]): string {
   switch (state) {
     case "done":
       return "bg-(--wc,var(--ok)) text-(--panel)";
     case "progress":
-      return "ring bg-(--track) text-(--ink)";
+      return "prog-ring bg-(--track) text-(--ink)";
     case "empty":
       return "border-2 border-dashed border-(--mute) bg-transparent text-(--mute)";
     default:
@@ -51,6 +61,8 @@ export function LevelPath({
         ? pathThrough(main)
         : "";
 
+  const animateOverlay = continueIdx >= 0;
+
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const clickedId = useRef<string | null>(null);
 
@@ -65,7 +77,7 @@ export function LevelPath({
     <div
       role="region"
       aria-label="Level path"
-      className="h-full shrink-0 overflow-y-auto border-r border-(--line) bg-(--bg)"
+      className="h-full shrink-0 overflow-y-auto border-r border-(--line) bg-(--bg) bg-[radial-gradient(circle_at_25%_15%,color-mix(in_srgb,var(--wc)_12%,transparent),transparent_45%)]"
       style={{ width: PATH_WIDTH }}
     >
       <div className="relative" style={{ width: PATH_WIDTH, height: layout.height }}>
@@ -107,7 +119,10 @@ export function LevelPath({
               strokeWidth={5}
               strokeLinecap="round"
               strokeDasharray="2 10"
-              style={{ strokeDashoffset: 12, animation: "dash 1s linear infinite" }}
+              style={{
+                strokeDashoffset: animateOverlay ? 12 : 0,
+                animation: animateOverlay ? "dash 1s linear infinite" : undefined,
+              }}
             />
           )}
         </svg>
@@ -203,21 +218,30 @@ export function LevelPath({
               )}
               <span
                 aria-hidden="true"
-                title={
-                  level.state === "empty"
-                    ? `${level.title} (no problems with this filter)`
-                    : level.title
-                }
-                className="absolute truncate text-center text-xs font-bold text-(--mute)"
+                className="absolute flex justify-center text-xs font-bold text-(--mute)"
                 style={{
                   top: size + 4,
                   left: size / 2 - LABEL_WIDTH / 2 + shift,
                   width: LABEL_WIDTH,
                 }}
               >
-                {level.number} {level.label}
-                {level.optional && " · optional"}
-                {level.state === "empty" && " · no problems with this filter"}
+                <span
+                  title={
+                    level.state === "empty"
+                      ? `${level.title} (no problems with this filter)`
+                      : level.title
+                  }
+                  className="flex min-w-0 max-w-full items-baseline gap-1 rounded-md bg-(--bg) px-1.5 py-0.5"
+                >
+                  <span className="min-w-0 truncate">
+                    {level.number} {level.label.replace(/\s*\(optional\)\s*$/i, "")}
+                  </span>
+                  {metaText(level) && (
+                    <span className="shrink-0 font-medium tabular-nums">
+                      {metaText(level)}
+                    </span>
+                  )}
+                </span>
               </span>
             </button>
           );

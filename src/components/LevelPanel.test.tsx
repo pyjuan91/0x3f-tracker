@@ -115,4 +115,21 @@ describe("LevelPanel", () => {
     const h2 = screen.getByText(/§2\.1\.2 Advanced/).closest("div") as HTMLElement;
     expect(within(h2).getByLabelText("0 of 1 solved")).toHaveTextContent("0/1");
   });
+
+  it("title button spans the whole row and title is exposed", () => {
+    renderPanel({});
+    const btn = screen.getByRole("button", { name: /Title a/ });
+    expect(btn.className).toContain("after:absolute");
+    expect(btn.className).toContain("after:inset-0");
+    expect(screen.getByText("Title a")).toHaveAttribute("title", "Title a");
+    expect(btn.closest("li")).toHaveClass("relative");
+  });
+
+  it("status icons and group counts are role=img; group headings are h3", () => {
+    renderPanel({ a: "ac" });
+    expect(screen.getByRole("img", { name: "Accepted" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Unsolved" })).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: /of \d+ solved/ }).length).toBe(2);
+    expect(screen.getByRole("heading", { level: 3, name: /Basics/ })).toBeTruthy();
+  });
 });

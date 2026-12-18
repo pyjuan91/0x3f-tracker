@@ -59,7 +59,7 @@ export function LevelPanel({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4">
         {groups.length === 0 ? (
           <div className="rounded-lg border border-dashed border-(--line) bg-(--panel) p-10 text-center text-sm text-(--mute)">
             No problems match the current filter.
@@ -83,7 +83,7 @@ export function LevelPanel({
                   {showHeadings && (
                     <div className="flex items-center justify-between gap-3 border-b border-(--line) px-4 py-2 text-xs font-semibold">
                       <span className="flex items-center gap-2">
-                        <span>{group.title}</span>
+                        <h3 className="text-xs font-semibold">{group.title}</h3>
                         {isOptionalTitle(group.title) && (
                           <span className="rounded border border-(--line) px-1.5 py-0.5 text-xs font-medium text-(--mute)">
                             optional
@@ -91,6 +91,7 @@ export function LevelPanel({
                         )}
                       </span>
                       <span
+                        role="img"
                         aria-label={`${gs.ac} of ${gs.total} solved`}
                         className="tabular-nums text-(--mute)"
                       >
@@ -107,11 +108,12 @@ export function LevelPanel({
                         <li
                           key={`${group.id}-${problem.slug}-${idx}`}
                           data-status={status}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--wc)_10%,transparent)]"
+                          className="group/row relative grid grid-cols-[20px_2.75rem_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--wc)_10%,transparent)]"
                         >
-                          <span className="flex w-5 shrink-0 justify-center">
+                          <span className="flex justify-center">
                             {status === "ac" ? (
                               <span
+                                role="img"
                                 aria-label="Accepted"
                                 className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-(--ok) text-(--on-ok)"
                               >
@@ -119,6 +121,7 @@ export function LevelPanel({
                               </span>
                             ) : status === "notac" ? (
                               <span
+                                role="img"
                                 aria-label="Attempted"
                                 className="inline-flex h-5 w-5 items-center justify-center text-(--warn)"
                               >
@@ -126,20 +129,26 @@ export function LevelPanel({
                               </span>
                             ) : (
                               <span
+                                role="img"
                                 aria-label="Unsolved"
                                 className="inline-block h-4 w-4 rounded-full border border-(--mute)"
                               />
                             )}
                           </span>
-                          <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-(--mute)">
+                          <span className="font-mono text-xs tabular-nums text-(--mute)">
                             {problem.id}
                           </span>
                           <button
                             type="button"
                             onClick={() => onOpenProblem(problem.slug)}
-                            className="group inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left font-medium outline-(--wc,var(--ink)) hover:text-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2"
+                            className="group inline-flex min-w-0 items-center gap-1.5 rounded-sm text-left font-medium after:absolute after:inset-0 after:content-[''] outline-(--wc,var(--ink)) hover:text-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2"
                           >
-                            <span className="truncate">{problem.title}</span>
+                            <span
+                              title={problem.title}
+                              className="line-clamp-2 break-words"
+                            >
+                              {problem.title}
+                            </span>
                             {problem.is_premium && (
                               <Lock
                                 aria-label="Premium"
@@ -148,16 +157,16 @@ export function LevelPanel({
                             )}
                             <ExternalLink
                               aria-hidden="true"
-                              className="h-3 w-3 shrink-0 text-(--mute) opacity-0 transition-opacity group-hover:opacity-100"
+                              className="h-3 w-3 shrink-0 text-(--mute) opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                             />
                           </button>
                           <span
-                            className="w-16 shrink-0 text-xs font-medium"
+                            className="text-xs font-medium"
                             style={{ color: diff.color }}
                           >
                             {diff.text}
                           </span>
-                          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-(--mute)">
+                          <span className="text-right font-mono text-xs tabular-nums text-(--mute)">
                             {problem.score ?? "—"}
                           </span>
                         </li>

@@ -116,4 +116,12 @@ describe("WorldMap", () => {
       expect(y).toBeLessThanOrEqual(95);
     }
   });
+
+  it("badge buttons carry data-world-id", () => {
+    renderMap();
+    const ids = screen
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("data-world-id"));
+    expect(ids).toEqual(["sliding_window", "binary_search"]);
+  });
 });

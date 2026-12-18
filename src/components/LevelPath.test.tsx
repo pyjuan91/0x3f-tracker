@@ -108,9 +108,20 @@ describe("LevelPath", () => {
     expect(screen.getByText("2 · Variable")).toBeTruthy();
   });
 
-  it("shows visible optional label", () => {
+  it("shows visible optional label with the (Optional) suffix stripped", () => {
     renderPath();
-    expect(screen.getByText(/1\.2 Advanced \(Optional\) · optional/)).toBeTruthy();
+    const label = screen.getByText("1.2 Advanced");
+    expect(label).toBeTruthy();
+    expect(screen.queryByText(/Advanced \(Optional\)/)).toBeNull();
+    expect(screen.getByText("· optional")).toBeTruthy();
+    // full label stays in the title attribute
+    expect(label.parentElement).toHaveAttribute("title", "§1.2 Advanced (Optional)");
+  });
+
+  it("shows ac/total meta for done and progress levels", () => {
+    renderPath();
+    expect(screen.getByText("· 2/2")).toBeTruthy(); // 1.1 done
+    expect(screen.getByText("· 1/2")).toBeTruthy(); // 2.1 progress
   });
 
   it("shows visible empty suffix", () => {
@@ -119,7 +130,8 @@ describe("LevelPath", () => {
     ]);
     const ch = buildChapters(emptyTopic, {}, false);
     renderPath({ chapters: ch, continueId: null, selectedId: "e1" });
-    expect(screen.getByText(/1\.1 Nothing · no problems with this filter/)).toBeTruthy();
+    expect(screen.getByText("1.1 Nothing")).toBeTruthy();
+    expect(screen.getByText("· no problems with this filter")).toBeTruthy();
   });
 
   describe("progress overlay", () => {
@@ -151,6 +163,19 @@ describe("LevelPath", () => {
       expect(flattenLevels(none).every((l) => l.state === "empty")).toBe(true);
       renderPath({ chapters: none, continueId: null, selectedId: "e1" });
       expect(overlayD()).toBeNull();
+    });
+  });
+
+  describe("overlay animation", () => {
+    it("animates while a Continue level exists", () => {
+      renderPath();
+      expect(screen.getByTestId("progress-overlay").style.animation).toContain("dash");
+    });
+
+    it("does not animate when the world is complete", () => {
+      const done = buildChapters(topic, { a: "ac", b: "ac", d: "ac", e: "ac", f: "ac" }, false);
+      renderPath({ chapters: done, continueId: null });
+      expect(screen.getByTestId("progress-overlay").style.animation).toBe("");
     });
   });
 

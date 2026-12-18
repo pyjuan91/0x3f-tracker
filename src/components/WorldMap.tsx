@@ -65,7 +65,7 @@ export function WorldMap({
           <path
             d={ROUTE}
             fill="none"
-            stroke="var(--track)"
+            stroke="color-mix(in srgb, var(--mute) 60%, transparent)"
             strokeWidth={5}
             strokeLinecap="round"
             strokeDasharray="1 9"
@@ -103,6 +103,7 @@ export function WorldMap({
                   key={topic.id}
                   type="button"
                   aria-label={name}
+                  data-world-id={topic.id}
                   aria-current={current ? "true" : undefined}
                   onClick={() => onOpenWorld(topic.id)}
                   className={`${SLOT} lift rounded-2xl text-center outline-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2`}
@@ -116,7 +117,7 @@ export function WorldMap({
                 >
                   <span
                     aria-hidden="true"
-                    className={`ring relative mx-auto block h-[60px] w-[60px] rounded-[18px] p-1 ${
+                    className={`prog-ring relative mx-auto block h-[60px] w-[60px] rounded-[18px] p-1 ${
                       current
                         ? "shadow-[0_0_0_3px_var(--bg),0_0_0_5px_var(--wc)]"
                         : ""

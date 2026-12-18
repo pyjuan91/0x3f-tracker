@@ -58,7 +58,7 @@ describe("TopBar", () => {
     expect(screen.getByText("World 2 of 12")).toBeInTheDocument();
     expect(screen.getByText("Binary Search")).toBeInTheDocument();
     expect(screen.getByText("7/20")).toBeInTheDocument();
-    expect(screen.getByText("★ 3/8 levels")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "★ 3/8 levels")).toBeInTheDocument();
     const bar = screen.getByRole("progressbar", { name: "World progress" });
     expect(bar).toHaveAttribute("aria-valuenow", "35");
     fireEvent.click(screen.getByRole("button", { name: "Back to map" }));
@@ -92,5 +92,21 @@ describe("TopBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
     expect(screen.getByLabelText("LEETCODE_SESSION")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save & Sync" })).toBeInTheDocument();
+  });
+
+  it("world title truncates and exposes the full title", () => {
+    renderBar({ context: { ...world(false), title: "A Very Long World Title" } });
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveClass("truncate");
+    expect(h1).toHaveAttribute("title", "A Very Long World Title");
+  });
+
+  it("announces sync errors and expired sessions", () => {
+    renderBar({
+      syncError: "boom",
+      auth: { ...signedOut, session_expired: true },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("boom");
+    expect(screen.getByRole("status")).toHaveTextContent(/session expired/i);
   });
 });

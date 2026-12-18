@@ -188,7 +188,7 @@ describe("App integration", () => {
     expect(
       screen.getByText(/No problems match the current filter/i)
     ).toBeInTheDocument();
-    expect(screen.getByText("★ 0/1 levels")).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "★ 0/1 levels")).toBeInTheDocument();
   });
 
   it("back and escape return to the map", async () => {

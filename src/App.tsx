@@ -66,10 +66,42 @@ function levelStates(
   return map;
 }
 
-function withViewTransition(apply: () => void) {
+const HERO = "world-hero";
+
+function findBadge(id: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-world-id]")) {
+    if (el.dataset.worldId === id) return el;
+  }
+  return null;
+}
+
+interface HeroOptions {
+  /** Badge that carries the name in the old snapshot (opening a world). */
+  before?: HTMLElement | null;
+  clearOnApply?: boolean;
+  /** World id whose badge receives the name in the new snapshot (going back). */
+  afterId?: string | null;
+}
+
+function withViewTransition(apply: () => void, hero: HeroOptions = {}) {
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if (document.startViewTransition && !reduced) {
-    document.startViewTransition(() => flushSync(apply));
+    const { before, clearOnApply, afterId } = hero;
+    if (before) before.style.viewTransitionName = HERO;
+    let target: HTMLElement | null = null;
+    const transition = document.startViewTransition(() => {
+      if (before && clearOnApply) before.style.viewTransitionName = "";
+      flushSync(apply);
+      if (afterId) {
+        target = findBadge(afterId);
+        if (target) target.style.viewTransitionName = HERO;
+      }
+    });
+    const cleanup = () => {
+      if (before) before.style.viewTransitionName = "";
+      if (target) target.style.viewTransitionName = "";
+    };
+    transition.finished.then(cleanup, cleanup);
   } else {
     apply();
   }
@@ -210,7 +242,10 @@ export default function App() {
       ) {
         return;
       }
-      withViewTransition(() => setView({ screen: "map" }));
+      const cur = latest.current.view;
+      withViewTransition(() => setView({ screen: "map" }), {
+        afterId: cur.screen === "world" ? cur.topicId : null,
+      });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -277,14 +312,19 @@ export default function App() {
     } catch {
       // Ignore storage errors in restricted contexts
     }
-    withViewTransition(() => {
-      setLastWorld(topicId);
-      setView({ screen: "world", topicId, levelId });
-    });
+    const badge = findBadge(topicId);
+    withViewTransition(
+      () => {
+        setLastWorld(topicId);
+        setView({ screen: "world", topicId, levelId });
+      },
+      { before: badge, clearOnApply: true }
+    );
   };
 
   const handleBack = () => {
-    withViewTransition(() => setView({ screen: "map" }));
+    const id = latest.current.view.screen === "world" ? latest.current.view.topicId : null;
+    withViewTransition(() => setView({ screen: "map" }), { afterId: id });
   };
 
   const world = useMemo(() => {
@@ -316,7 +356,12 @@ export default function App() {
     setView((v) => (v.screen === "world" ? { ...v, levelId } : v));
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-(--bg) text-(--ink)">
+    <div
+      className="flex h-screen flex-col overflow-hidden bg-(--bg) text-(--ink)"
+      style={
+        world ? ({ "--wc": worldColorVar(world.style) } as CSSProperties) : undefined
+      }
+    >
       <TopBar
         auth={auth}
         syncing={syncing}
@@ -355,7 +400,7 @@ export default function App() {
           }
         >
           <div
-            className="min-h-0 shrink-0 overflow-y-auto border-r border-(--line)"
+            className="min-h-0 shrink-0"
             style={{ width: PATH_WIDTH }}
           >
             {world.level && (

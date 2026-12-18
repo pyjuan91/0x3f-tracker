@@ -80,8 +80,8 @@ export function TopBar({
 
   return (
     <header className="border-b border-(--line) bg-(--panel) px-4 py-2.5 text-(--ink)">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex flex-nowrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           {context.screen === "map" ? (
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide text-(--mute)">
@@ -105,7 +105,10 @@ export function TopBar({
                 <div className="text-xs font-semibold uppercase tracking-wide text-(--mute)">
                   {`World ${context.worldNumber} of ${context.worldCount}`}
                 </div>
-                <h1 className="max-w-60 truncate text-base font-semibold tracking-tight">
+                <h1
+                  title={context.title}
+                  className="max-w-60 min-w-24 truncate text-base font-semibold tracking-tight"
+                >
                   {context.title}
                 </h1>
               </div>
@@ -119,19 +122,20 @@ export function TopBar({
                   className="h-2 min-w-20 flex-1 overflow-hidden rounded-full bg-(--track)"
                 >
                   <div
-                    className="bar-fill h-full rounded-full bg-(--ok)"
+                    className="bar-fill h-full rounded-full bg-(--wc,var(--ok))"
                     style={{ width: `${context.stats.percent}%` }}
                   />
                 </div>
               </div>
-              <span className="text-xs font-medium tabular-nums text-(--mute)">
+              <span className="shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute)">
                 {`${context.stats.ac}/${context.stats.total}`}
               </span>
-              <span className="text-xs font-medium tabular-nums text-(--mute)">
-                {`★ ${context.levelsDone}/${context.levelsTotal} levels`}
+              <span className="shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute)">
+                {`★ ${context.levelsDone}/${context.levelsTotal}`}
+                <span className="max-[999px]:hidden">{" levels"}</span>
               </span>
               {context.complete && (
-                <span className="rounded-md bg-(--ok) px-2 py-0.5 text-xs font-semibold text-(--on-ok)">
+                <span className="shrink-0 rounded-md bg-(--ok) px-2 py-0.5 whitespace-nowrap text-xs font-semibold text-(--on-ok)">
                   World complete
                 </span>
               )}
@@ -139,7 +143,7 @@ export function TopBar({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <label
             className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-(--line) bg-(--panel) px-2.5 py-1 text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--wc,var(--ink)) hover:bg-(--track)`}
           >
@@ -200,14 +204,18 @@ export function TopBar({
       </div>
 
       {auth.session_expired && (
-        <div className="mt-2 rounded-md border border-(--warn) bg-[color-mix(in_srgb,var(--warn)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
+        <div
+          role="status"
+          className="mt-2 rounded-md border border-(--warn) bg-[color-mix(in_srgb,var(--warn)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
           Your LeetCode session expired. Showing cached progress — sign in again
           to refresh.
         </div>
       )}
 
       {syncError && (
-        <div className="mt-2 rounded-md border border-(--hard) bg-[color-mix(in_srgb,var(--hard)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
+        <div
+          role="alert"
+          className="mt-2 rounded-md border border-(--hard) bg-[color-mix(in_srgb,var(--hard)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
           {syncError}
         </div>
       )}
