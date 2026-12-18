@@ -203,4 +203,13 @@ describe("LevelPath", () => {
       }
     });
   });
+
+  it("pushes the selected ring outside the Continue pulse ring", () => {
+    renderPath({ selectedId: continueId });
+    const cont = screen.getByRole("button", { name: /continue here/ });
+    expect(cont.className).toContain("0_0_0_9px_var(--bg)");
+    expect(cont.className).toContain("0_0_0_12px_var(--ink)");
+    const plain = screen.getByRole("button", { name: /^Level 1\.1 Basics/ });
+    expect(plain.className).not.toContain("0_0_0_12px");
+  });
 });

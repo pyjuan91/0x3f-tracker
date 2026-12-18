@@ -14,7 +14,7 @@ import { TopBar } from "./components/TopBar";
 import { WorldMap } from "./components/WorldMap";
 import * as tauriApi from "./lib/tauri";
 import { PATH_WIDTH } from "./lib/pathLayout";
-import { getWorldStyle, worldColorVar } from "./lib/theme";
+import { getWorldStyle, worldColorVars } from "./lib/theme";
 import {
   buildChapters,
   computeNodeStats,
@@ -83,7 +83,17 @@ interface HeroOptions {
   afterId?: string | null;
 }
 
-function withViewTransition(apply: () => void, hero: HeroOptions = {}) {
+function focusSelectedLevel() {
+  document
+    .querySelector<HTMLElement>('[aria-label="Level path"] button[aria-current="true"]')
+    ?.focus({ preventScroll: true });
+}
+
+function withViewTransition(
+  apply: () => void,
+  hero: HeroOptions = {},
+  after?: () => void
+) {
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   if (document.startViewTransition && !reduced) {
     const { before, clearOnApply, afterId } = hero;
@@ -96,14 +106,17 @@ function withViewTransition(apply: () => void, hero: HeroOptions = {}) {
         target = findBadge(afterId);
         if (target) target.style.viewTransitionName = HERO;
       }
+      after?.();
     });
     const cleanup = () => {
       if (before) before.style.viewTransitionName = "";
       if (target) target.style.viewTransitionName = "";
     };
+    transition.ready.catch(() => {});
     transition.finished.then(cleanup, cleanup);
   } else {
-    apply();
+    flushSync(apply);
+    after?.();
   }
 }
 
@@ -127,6 +140,7 @@ export default function App() {
   );
   const [hidePremium, setHidePremium] = useState<boolean>(loadHidePremiumPref);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -200,7 +214,10 @@ export default function App() {
           tauriApi.getAuthState(),
         ]);
       } catch {
-        if (active) setLoaded(true);
+        if (active) {
+          setLoadFailed(true);
+          setLoaded(true);
+        }
         return;
       }
       if (!active) return;
@@ -243,9 +260,14 @@ export default function App() {
         return;
       }
       const cur = latest.current.view;
-      withViewTransition(() => setView({ screen: "map" }), {
-        afterId: cur.screen === "world" ? cur.topicId : null,
-      });
+      const id = cur.screen === "world" ? cur.topicId : null;
+      withViewTransition(
+        () => setView({ screen: "map" }),
+        { afterId: id },
+        () => {
+          if (id) findBadge(id)?.focus({ preventScroll: true });
+        }
+      );
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -318,13 +340,20 @@ export default function App() {
         setLastWorld(topicId);
         setView({ screen: "world", topicId, levelId });
       },
-      { before: badge, clearOnApply: true }
+      { before: badge, clearOnApply: true },
+      focusSelectedLevel
     );
   };
 
   const handleBack = () => {
     const id = latest.current.view.screen === "world" ? latest.current.view.topicId : null;
-    withViewTransition(() => setView({ screen: "map" }), { afterId: id });
+    withViewTransition(
+      () => setView({ screen: "map" }),
+      { afterId: id },
+      () => {
+        if (id) findBadge(id)?.focus({ preventScroll: true });
+      }
+    );
   };
 
   const world = useMemo(() => {
@@ -357,9 +386,11 @@ export default function App() {
 
   return (
     <div
-      className="flex h-screen flex-col overflow-hidden bg-(--bg) text-(--ink)"
+      className={`flex h-screen flex-col overflow-hidden bg-(--bg) text-(--ink)${
+        world ? " world" : ""
+      }`}
       style={
-        world ? ({ "--wc": worldColorVar(world.style) } as CSSProperties) : undefined
+        world ? (worldColorVars(world.style) as CSSProperties) : undefined
       }
     >
       <TopBar
@@ -391,10 +422,10 @@ export default function App() {
 
       {world ? (
         <div
-          className="flex min-h-0 flex-1"
+          className="world flex min-h-0 flex-1"
           style={
             {
-              "--wc": worldColorVar(world.style),
+              ...worldColorVars(world.style),
               viewTransitionName: "world-hero",
             } as CSSProperties
           }
@@ -422,6 +453,13 @@ export default function App() {
             />
           )}
         </div>
+      ) : loadFailed ? (
+        <p
+          role="alert"
+          className="flex-1 p-8 text-center text-sm text-(--mute)"
+        >
+          Couldn't load the problem list. Restart the app to try again.
+        </p>
       ) : (
         <WorldMap
           topics={topics}

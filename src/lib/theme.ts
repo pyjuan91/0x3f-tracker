@@ -47,8 +47,9 @@ export function getWorldStyle(topicId: string, title: string): WorldStyle {
   return { code, ...NEUTRAL };
 }
 
-export function worldColorVar(style: WorldStyle): string {
-  return `light-dark(${style.light}, ${style.dark})`;
+/** Inline vars; src/index.css resolves `--wc` from them on `.world` elements. */
+export function worldColorVars(style: WorldStyle): Record<string, string> {
+  return { "--wc-l": style.light, "--wc-d": style.dark };
 }
 
 function luminance(hex: string): number {

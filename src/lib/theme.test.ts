@@ -1,5 +1,5 @@
 import problemset from "../../src-tauri/resources/problemset.json";
-import { SURFACES, WORLD_STYLES, contrastRatio, getWorldStyle, worldColorVar } from "./theme";
+import { SURFACES, WORLD_STYLES, contrastRatio, getWorldStyle, worldColorVars } from "./theme";
 
 describe("theme", () => {
   it("every world color meets AA on both surfaces", () => {
@@ -31,7 +31,10 @@ describe("theme", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
   });
 
-  it("worldColorVar", () => {
-    expect(worldColorVar({ code: "X", light: "#111111", dark: "#eeeeee" })).toBe("light-dark(#111111, #eeeeee)");
+  it("worldColorVars", () => {
+    expect(worldColorVars({ code: "X", light: "#111111", dark: "#eeeeee" })).toEqual({
+      "--wc-l": "#111111",
+      "--wc-d": "#eeeeee",
+    });
   });
 });

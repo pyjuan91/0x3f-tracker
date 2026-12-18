@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { TopBar } from "./TopBar";
 import type { AuthState } from "../types/tracker";
 
@@ -47,6 +47,27 @@ const world = (complete: boolean) =>
   }) as const;
 
 describe("TopBar", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("synced label refreshes every minute without a now prop", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    renderBar({
+      now: undefined,
+      auth: {
+        signed_in: true,
+        username: "alice",
+        session_expired: false,
+        last_synced_at: "2026-12-18T11:55:00Z",
+      },
+    });
+    expect(screen.getByText("· synced 5m ago")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(screen.getByText("· synced 6m ago")).toBeInTheDocument();
+  });
+
   it("map context shows Your Journey", () => {
     renderBar();
     expect(screen.getByText("Your Journey")).toBeInTheDocument();

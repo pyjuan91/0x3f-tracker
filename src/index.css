@@ -34,6 +34,15 @@
   }
 }
 
+.world {
+  --wc: var(--wc-l);
+}
+@media (prefers-color-scheme: dark) {
+  .world {
+    --wc: var(--wc-d);
+  }
+}
+
 @theme {
   --color-bg: var(--bg);
   --color-panel: var(--panel);

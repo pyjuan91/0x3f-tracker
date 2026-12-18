@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { KeyRound, LogIn, LogOut, RefreshCw, X } from "lucide-react";
 import type { AuthState } from "../types/tracker";
 import type { NodeStats } from "../lib/tree";
@@ -48,6 +48,12 @@ export function TopBar({
   onBack,
   now,
 }: TopBarProps) {
+  const [tick, setTick] = useState(() => new Date());
+  useEffect(() => {
+    if (now) return;
+    const id = setInterval(() => setTick(new Date()), 60_000);
+    return () => clearInterval(id);
+  }, [now]);
   const [showManual, setShowManual] = useState(false);
   const [sessionInput, setSessionInput] = useState("");
   const [csrfInput, setCsrfInput] = useState("");
@@ -112,7 +118,7 @@ export function TopBar({
                   {context.title}
                 </h1>
               </div>
-              <div className="flex items-center gap-2 max-[999px]:hidden min-w-20">
+              <div className="flex items-center gap-2 max-[1000px]:hidden min-w-20">
                 <div
                   role="progressbar"
                   aria-label="World progress"
@@ -132,7 +138,7 @@ export function TopBar({
               </span>
               <span className="shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute)">
                 {`★ ${context.levelsDone}/${context.levelsTotal}`}
-                <span className="max-[999px]:hidden">{" levels"}</span>
+                <span className="max-[1000px]:hidden">{" levels"}</span>
               </span>
               {context.complete && (
                 <span className="shrink-0 rounded-md bg-(--ok) px-2 py-0.5 whitespace-nowrap text-xs font-semibold text-(--on-ok)">
@@ -160,8 +166,8 @@ export function TopBar({
             <div className="flex items-center gap-2">
               <span className="rounded-md border border-(--line) bg-(--bg) px-2.5 py-1 text-xs font-medium tabular-nums">
                 {auth.username ?? "Signed in"}
-                <span className="text-(--mute) max-[999px]:hidden">
-                  {` · synced ${formatRelative(auth.last_synced_at, now ?? new Date())}`}
+                <span className="text-(--mute) max-[1000px]:hidden">
+                  {` · synced ${formatRelative(auth.last_synced_at, now ?? tick)}`}
                 </span>
               </span>
               <button

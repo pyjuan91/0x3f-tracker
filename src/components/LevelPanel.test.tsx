@@ -132,4 +132,16 @@ describe("LevelPanel", () => {
     expect(screen.getAllByRole("img", { name: /of \d+ solved/ }).length).toBe(2);
     expect(screen.getByRole("heading", { level: 3, name: /Basics/ })).toBeTruthy();
   });
+
+  it("resets the scroller when the selected level changes", () => {
+    const level = levelFor({});
+    const props = { statuses: {}, hidePremium: false, onOpenProblem: vi.fn() };
+    const { rerender } = render(<LevelPanel level={level} {...props} />);
+    const before = screen.getByTestId("level-scroll");
+    before.scrollTop = 120;
+    rerender(<LevelPanel level={{ ...level, id: "other" }} {...props} />);
+    const after = screen.getByTestId("level-scroll");
+    expect(after).not.toBe(before);
+    expect(after.scrollTop).toBe(0);
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { layoutPath, pathThrough, PATH_WIDTH } from "../lib/pathLayout";
 import { isWorldComplete, type Chapter, type Level } from "../lib/tree";
 
@@ -166,7 +166,9 @@ export function LevelPath({
               }}
               className={`lift absolute grid place-items-center rounded-full text-sm font-extrabold tabular-nums outline-(--wc,var(--ink)) focus-visible:outline-2 focus-visible:outline-offset-2 data-[popped=true]:animate-[pop_400ms_cubic-bezier(0.2,0.8,0.2,1)] ${nodeSurface(level.state)} ${
                 selected
-                  ? "shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--ink)]"
+                  ? isContinue
+                    ? "shadow-[0_0_0_9px_var(--bg),0_0_0_12px_var(--ink)]"
+                    : "shadow-[0_0_0_3px_var(--bg),0_0_0_6px_var(--ink)]"
                   : ""
               }`}
               style={{
@@ -179,7 +181,7 @@ export function LevelPath({
                       "--p": `${level.required.percent}%`,
                       background:
                         "conic-gradient(var(--wc,var(--ok)) var(--p), var(--track) 0)",
-                    } as React.CSSProperties)
+                    } as CSSProperties)
                   : null),
               }}
             >

@@ -219,6 +219,48 @@ describe("levels", () => {
     expect(l21.state).toBe("done");
   });
 
+  it("falls back to all problems when every sub-section is optional", () => {
+    const topic: CategoryNode = {
+      id: "t",
+      title: "T",
+      last_update: null,
+      problems: [],
+      children: [
+        {
+          id: "c",
+          title: "1. Chapter",
+          last_update: null,
+          problems: [],
+          children: [
+            {
+              id: "lv",
+              title: "§1.1 Level",
+              last_update: null,
+              problems: [],
+              children: [
+                {
+                  id: "o",
+                  title: "§1.1.1 Extra (Optional)",
+                  last_update: null,
+                  problems: [
+                    { id: "1", slug: "only-opt", title: "Only", difficulty: 1, score: null, is_premium: false },
+                  ],
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const todo = buildChapters(topic, {}, false)[0].levels[0];
+    expect(todo.required).toMatchObject({ ac: 0, total: 1 });
+    expect(todo.state).toBe("todo");
+    const done = buildChapters(topic, { "only-opt": "ac" }, false)[0].levels[0];
+    expect(done.required).toMatchObject({ ac: 1, total: 1 });
+    expect(done.state).toBe("done");
+  });
+
   it("continue skips optional and done levels", () => {
     const ch = buildChapters(levelTopic, { "basics-a": "ac", shared: "ac", "basics-211": "ac" }, true);
     expect(findContinueLevel(ch)?.id).toBe(`${ch[2].id}#intro`);

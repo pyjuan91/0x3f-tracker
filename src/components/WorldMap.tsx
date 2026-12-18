@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { CategoryNode, SolveStatus } from "../types/tracker";
 import {
   buildChapters,
@@ -6,7 +7,7 @@ import {
   computeOverallStats,
   isWorldComplete,
 } from "../lib/tree";
-import { getWorldStyle, worldColorVar } from "../lib/theme";
+import { getWorldStyle, worldColorVars } from "../lib/theme";
 
 interface WorldMapProps {
   topics: CategoryNode[];
@@ -106,13 +107,13 @@ export function WorldMap({
                   data-world-id={topic.id}
                   aria-current={current ? "true" : undefined}
                   onClick={() => onOpenWorld(topic.id)}
-                  className={`${SLOT} lift rounded-2xl text-center outline-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2`}
+                  className={`world ${SLOT} lift rounded-2xl text-center outline-(--wc) focus-visible:outline-2 focus-visible:outline-offset-2`}
                   style={
                     {
                       left: `${x}%`,
                       top: `${y}%`,
-                      "--wc": worldColorVar(style),
-                    } as React.CSSProperties
+                      ...worldColorVars(style),
+                    } as CSSProperties
                   }
                 >
                   <span
@@ -127,7 +128,7 @@ export function WorldMap({
                         "--p": `${stats.percent}%`,
                         background:
                           "conic-gradient(var(--wc) var(--p), var(--track) 0)",
-                      } as React.CSSProperties
+                      } as CSSProperties
                     }
                   >
                     <span className="grid h-full w-full place-items-center rounded-[14px] bg-(--panel) text-[15px] font-black text-(--wc)">
@@ -156,7 +157,7 @@ export function WorldMap({
             })}
       </nav>
 
-      {!signedIn && (
+      {!loading && !signedIn && (
         <p className="px-4 pb-2 text-center text-sm text-(--mute)">
           Sign in to load your progress
         </p>

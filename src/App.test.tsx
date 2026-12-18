@@ -406,4 +406,88 @@ describe("App integration", () => {
       "data-popped"
     );
   });
+
+  it("focus moves to the selected level on open and to the world badge on back/escape", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    const level1 = await screen.findByRole("button", { name: /^Level 1 / });
+    expect(document.activeElement).toBe(level1);
+
+    await user.click(screen.getByRole("button", { name: /back/i }));
+    const badge = await screen.findByRole("button", { name: /^Sliding Window/ });
+    expect(document.activeElement).toBe(badge);
+    expect(badge).toHaveAttribute("data-world-id", "sliding_window");
+
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    await user.keyboard("{Escape}");
+    const badge2 = await screen.findByRole("button", { name: /^Sliding Window/ });
+    expect(document.activeElement).toBe(badge2);
+  });
+
+  it("shows an alert when the problem list fails to load", async () => {
+    vi.mocked(tauriApi.getProblemset).mockRejectedValue(new Error("boom"));
+    render(<App />);
+    expect(
+      await screen.findByText(/Couldn't load the problem list/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Restart the app/);
+  });
+
+  it("failed sync while a world is open keeps the world, shows the error, no pop", async () => {
+    vi.mocked(tauriApi.syncProgress)
+      .mockResolvedValueOnce(cachedProgress)
+      .mockRejectedValue(new Error("sync exploded"));
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Sync$/ })).toBeEnabled()
+    );
+    await user.click(screen.getByRole("button", { name: /^Sync$/ }));
+    expect(await screen.findByText(/sync exploded/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Level 1 / })).not.toHaveAttribute(
+      "data-popped"
+    );
+    expect(screen.queryByRole("navigation", { name: "Worlds" })).toBeNull();
+  });
+
+  it("view transition never leaves two world-hero elements", async () => {
+    const seen: number[] = [];
+    const count = () =>
+      Array.from(document.querySelectorAll<HTMLElement>("*")).filter(
+        (el) => el.style.viewTransitionName === "world-hero"
+      ).length;
+    const stub = vi.fn((cb: () => void) => {
+      seen.push(count());
+      cb();
+      seen.push(count());
+      return {
+        ready: Promise.resolve(),
+        finished: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+      };
+    });
+    (document as unknown as { startViewTransition: unknown }).startViewTransition =
+      stub;
+    try {
+      const user = userEvent.setup();
+      render(<App />);
+      await openWorld(user);
+      await screen.findByRole("button", { name: /^Level 1 / });
+      await user.click(screen.getByRole("button", { name: /back/i }));
+      await screen.findByRole("navigation", { name: "Worlds" });
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(stub).toHaveBeenCalledTimes(2);
+      expect(Math.max(...seen)).toBeLessThanOrEqual(1);
+      expect(count()).toBe(0);
+    } finally {
+      delete (document as unknown as { startViewTransition?: unknown })
+        .startViewTransition;
+    }
+  });
 });

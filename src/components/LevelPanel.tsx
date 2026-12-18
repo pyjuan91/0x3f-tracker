@@ -59,7 +59,11 @@ export function LevelPanel({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div
+        key={level.id}
+        data-testid="level-scroll"
+        className="flex-1 overflow-y-auto p-4"
+      >
         {groups.length === 0 ? (
           <div className="rounded-lg border border-dashed border-(--line) bg-(--panel) p-10 text-center text-sm text-(--mute)">
             No problems match the current filter.
