@@ -235,7 +235,7 @@ export function LevelPath({
                   }
                   className="flex min-w-0 max-w-full flex-col items-center rounded-md bg-(--bg) px-1.5 py-0.5 leading-4"
                 >
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 max-w-full truncate">
                     {level.number} {level.label.replace(/\s*\(optional\)\s*$/i, "")}
                   </span>
                   {metaText(level) && (

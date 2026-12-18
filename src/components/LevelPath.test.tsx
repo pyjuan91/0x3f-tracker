@@ -212,4 +212,12 @@ describe("LevelPath", () => {
     const plain = screen.getByRole("button", { name: /^Level 1\.1 Basics/ });
     expect(plain.className).not.toContain("0_0_0_12px");
   });
+
+  it("path label name line is width-constrained so it truncates", () => {
+    renderPath();
+    const name = screen.getByText("1.1 Basics");
+    expect(name.className).toContain("max-w-full");
+    expect(name.className).toContain("truncate");
+    expect(name.closest("[title]")).toHaveAttribute("title", "§1.1 Basics");
+  });
 });
