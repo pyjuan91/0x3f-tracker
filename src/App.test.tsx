@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
@@ -96,6 +96,20 @@ const cachedProgress: CachedProgress = {
   },
 };
 
+const signedOutAuth: AuthState = {
+  signed_in: false,
+  username: null,
+  session_expired: false,
+  last_synced_at: null,
+};
+
+async function openWorld(user: ReturnType<typeof userEvent.setup>) {
+  const nav = await screen.findByRole("navigation", { name: "Worlds" });
+  await user.click(
+    await within(nav).findByRole("button", { name: /^Sliding Window/ })
+  );
+}
+
 describe("App integration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -107,94 +121,108 @@ describe("App integration", () => {
     vi.mocked(tauriApi.openProblemUrl).mockResolvedValue();
   });
 
-  it("renders topic tree and displays AC/attempted/todo problem rows", async () => {
+  it("map lists worlds and opening one shows its levels and problem rows", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await openWorld(user);
 
-    const sidebar = await screen.findByRole("navigation", {
-      name: "Problem topics",
-    });
-    const sectionBtn = await within(sidebar).findByRole("button", {
-      name: /1\. Fixed-Length/i,
-    });
-    await user.click(sectionBtn);
-
-    const acRow = screen
-      .getByText("Maximum Number of Vowels")
-      .closest("[data-status]");
-    expect(acRow).toHaveAttribute("data-status", "ac");
-
-    const attemptedRow = screen
-      .getByText("K Radius Subarray Averages")
-      .closest("[data-status]");
-    expect(attemptedRow).toHaveAttribute("data-status", "notac");
-
-    const todoRow = screen
-      .getByText("Find K-Length Substrings")
-      .closest("[data-status]");
-    expect(todoRow).toHaveAttribute("data-status", "todo");
+    expect(
+      await screen.findByRole("button", { name: /^Level 1 .*Fixed-Length/ })
+    ).toBeInTheDocument();
+    const rowOf = (t: string) => screen.getByText(t).closest("[data-status]");
+    expect(rowOf("Maximum Number of Vowels")).toHaveAttribute("data-status", "ac");
+    expect(rowOf("K Radius Subarray Averages")).toHaveAttribute("data-status", "notac");
+    expect(rowOf("Find K-Length Substrings")).toHaveAttribute("data-status", "todo");
   });
 
   it("clicking a problem calls openProblemUrl with its slug", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await openWorld(user);
 
-    const problemBtn = await screen.findByRole("button", {
-      name: /Maximum Number of Vowels/i,
-    });
-    await user.click(problemBtn);
-
+    await user.click(
+      await screen.findByRole("button", { name: /Maximum Number of Vowels/i })
+    );
     expect(tauriApi.openProblemUrl).toHaveBeenCalledWith("max-vowels");
   });
 
-  it("toggling Hide Premium hides premium problems and updates AC/Total counts", async () => {
+  it("hide premium inside a world", async () => {
     const user = userEvent.setup();
     render(<App />);
+    await openWorld(user);
 
-    const sidebar = await screen.findByRole("navigation", {
-      name: "Problem topics",
-    });
-    const sectionBtn = await within(sidebar).findByRole("button", {
-      name: /1\. Fixed-Length/i,
-    });
-    await user.click(sectionBtn);
+    expect(await screen.findByText("1 of 3 solved")).toBeInTheDocument();
     expect(screen.getByText("Find K-Length Substrings")).toBeInTheDocument();
-    expect(screen.getByText(/1 \/ 3 AC/)).toBeInTheDocument();
 
-    const toggle = screen.getByRole("checkbox", { name: /Hide Premium/i });
-    await user.click(toggle);
+    await user.click(screen.getByRole("checkbox", { name: /Hide Premium/i }));
+    expect(screen.queryByText("Find K-Length Substrings")).not.toBeInTheDocument();
+    expect(screen.getByText("1 of 2 solved")).toBeInTheDocument();
 
-    expect(
-      screen.queryByText("Find K-Length Substrings")
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(/1 \/ 2 AC/)).toBeInTheDocument();
-  });
-
-  it("renders clean empty state when all problems in section are premium and Hide Premium is ON", async () => {
-    const user = userEvent.setup();
-    render(<App />);
-
-    const premiumSection = await screen.findByRole("button", {
-      name: /2\. Premium Only/i,
-    });
-    await user.click(premiumSection);
-
-    const toggle = screen.getByRole("checkbox", { name: /Hide Premium/i });
-    await user.click(toggle);
-
+    await user.click(
+      screen.getByRole("button", { name: /^Level 2 .*Premium Only/ })
+    );
     expect(
       screen.getByText(/No problems match the current filter/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/0 \/ 0 AC/)).toBeInTheDocument();
+  });
+
+  it("back and escape return to the map", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+
+    await user.click(screen.getByRole("button", { name: /back/i }));
+    expect(
+      await screen.findByRole("navigation", { name: "Worlds" })
+    ).toBeInTheDocument();
+
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    await user.keyboard("{Escape}");
+    expect(
+      await screen.findByRole("navigation", { name: "Worlds" })
+    ).toBeInTheDocument();
+  });
+
+  it("escape in input does nothing", async () => {
+    vi.mocked(tauriApi.getAuthState).mockResolvedValue(signedOutAuth);
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+
+    await user.click(screen.getByRole("button", { name: /Advanced/i }));
+    const input = screen.getByLabelText(/LEETCODE_SESSION/i);
+    await user.type(input, "abc");
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByLabelText(/LEETCODE_SESSION/i)).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Worlds" })).not.toBeInTheDocument();
+  });
+
+  it("stale last world", async () => {
+    localStorage.setItem("ox3f.lastWorld", "gone");
+    render(<App />);
+    const nav = await screen.findByRole("navigation", { name: "Worlds" });
+    const btn = await within(nav).findByRole("button", { name: /^Sliding Window/ });
+    expect(btn.getAttribute("aria-label")).not.toMatch(/current/);
+  });
+
+  it("remembers last world", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    await user.click(screen.getByRole("button", { name: /back/i }));
+    const nav = await screen.findByRole("navigation", { name: "Worlds" });
+    expect(
+      within(nav).getByRole("button", { name: /^Sliding Window.*current/ })
+    ).toBeInTheDocument();
   });
 
   it("allows browsing while unauthenticated and supports Advanced manual cookie import", async () => {
-    vi.mocked(tauriApi.getAuthState).mockResolvedValue({
-      signed_in: false,
-      username: null,
-      session_expired: false,
-      last_synced_at: null,
-    });
+    vi.mocked(tauriApi.getAuthState).mockResolvedValue(signedOutAuth);
     vi.mocked(tauriApi.getCachedProgress).mockResolvedValue({
       username: null,
       last_synced_at: null,
@@ -208,14 +236,10 @@ describe("App integration", () => {
     expect(
       await screen.findByRole("button", { name: /Sign in to LeetCode/i })
     ).toBeInTheDocument();
-    const sidebar = screen.getByRole("navigation", { name: "Problem topics" });
-    expect(within(sidebar).getByText("Sliding Window")).toBeInTheDocument();
+    expect(await screen.findByText("Sign in to load your progress")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Advanced/i }));
-    await user.type(
-      screen.getByLabelText(/LEETCODE_SESSION/i),
-      "my-cookie-value"
-    );
+    await user.type(screen.getByLabelText(/LEETCODE_SESSION/i), "my-cookie-value");
     await user.click(screen.getByRole("button", { name: /Save & Sync/i }));
 
     await waitFor(() => {
@@ -227,9 +251,7 @@ describe("App integration", () => {
   });
 
   it("stays signed in and shows the error when sign-out fails", async () => {
-    vi.mocked(tauriApi.signOut).mockRejectedValue(
-      "failed to delete from keychain"
-    );
+    vi.mocked(tauriApi.signOut).mockRejectedValue("failed to delete from keychain");
     const user = userEvent.setup();
     render(<App />);
 
@@ -238,34 +260,62 @@ describe("App integration", () => {
     expect(
       await screen.findByText(/failed to delete from keychain/)
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Sign Out/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Sign Out/i })).toBeInTheDocument();
   });
 
-  it("clicking Sync invokes syncProgress and updates UI status", async () => {
+  it("manual sync pops newly completed level", async () => {
+    localStorage.setItem("ox3f.hidePremium", "true");
     const updated: CachedProgress = {
       ...cachedProgress,
-      statuses: {
-        "max-vowels": "ac",
-        "k-radius-averages": "ac",
-      },
+      statuses: { "max-vowels": "ac", "k-radius-averages": "ac" },
     };
     vi.mocked(tauriApi.syncProgress)
-      .mockResolvedValueOnce(cachedProgress) // auto-sync on mount
-      .mockResolvedValueOnce(updated); // manual sync click
+      .mockResolvedValueOnce(cachedProgress)
+      .mockResolvedValueOnce(updated);
 
     const user = userEvent.setup();
     render(<App />);
+    await openWorld(user);
+    const level1 = await screen.findByRole("button", { name: /^Level 1 / });
+    expect(level1).not.toHaveAttribute("data-popped");
 
-    const syncBtn = await screen.findByRole("button", { name: /Sync/i });
-    await user.click(syncBtn);
+    const sync = screen.getByRole("button", { name: /^Sync$/ });
+    await waitFor(() => expect(sync).toBeEnabled());
+    await user.click(sync);
 
     await waitFor(() => {
-      const row = screen
-        .getByText("K Radius Subarray Averages")
-        .closest("[data-status]");
-      expect(row).toHaveAttribute("data-status", "ac");
+      const b = screen.getByRole("button", { name: /^Level 1 / });
+      expect(b).toHaveAttribute("data-popped", "true");
+      expect(b).toHaveAttribute("data-state", "done");
     });
+  });
+
+  it("no pop on auto-sync", async () => {
+    localStorage.setItem("ox3f.hidePremium", "true");
+    vi.mocked(tauriApi.syncProgress).mockResolvedValue({
+      ...cachedProgress,
+      statuses: { "max-vowels": "ac", "k-radius-averages": "ac" },
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    const level1 = await screen.findByRole("button", { name: /^Level 1 / });
+    await waitFor(() => expect(level1).toHaveAttribute("data-state", "done"));
+    expect(level1).not.toHaveAttribute("data-popped");
+  });
+
+  it("no pop on sign-out", async () => {
+    vi.mocked(tauriApi.signOut).mockResolvedValue();
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    await act(async () => {});
+
+    await user.click(screen.getByRole("button", { name: /Sign Out/i }));
+
+    expect(await screen.findByText("0 of 3 solved")).toBeInTheDocument();
+    const level1 = screen.getByRole("button", { name: /^Level 1 / });
+    expect(level1).not.toHaveAttribute("data-popped");
   });
 });
