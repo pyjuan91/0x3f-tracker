@@ -10,7 +10,7 @@ interface LevelPathProps {
   onSelect: (levelId: string) => void;
 }
 
-const LABEL_WIDTH = 150;
+const LABEL_WIDTH = 170;
 const EDGE = 4;
 
 function nodeName(level: Level, isContinue: boolean): string {
@@ -23,12 +23,12 @@ function nodeName(level: Level, isContinue: boolean): string {
 
 function metaText(level: Level): string {
   const parts: string[] = [];
-  if (level.state === "done" || level.state === "progress") {
+  if (level.state === "done") {
     parts.push(`${level.required.ac}/${level.required.total}`);
   }
   if (level.optional) parts.push("optional");
   if (level.state === "empty") parts.push("no problems with this filter");
-  return parts.length ? `· ${parts.join(" · ")}` : "";
+  return parts.join(" · ");
 }
 
 function nodeSurface(state: Level["state"]): string {
@@ -231,13 +231,13 @@ export function LevelPath({
                       ? `${level.title} (no problems with this filter)`
                       : level.title
                   }
-                  className="flex min-w-0 max-w-full items-baseline gap-1 rounded-md bg-(--bg) px-1.5 py-0.5"
+                  className="flex min-w-0 max-w-full flex-col items-center rounded-md bg-(--bg) px-1.5 py-0.5 leading-4"
                 >
                   <span className="min-w-0 truncate">
                     {level.number} {level.label.replace(/\s*\(optional\)\s*$/i, "")}
                   </span>
                   {metaText(level) && (
-                    <span className="shrink-0 font-medium tabular-nums">
+                    <span className="max-w-full shrink-0 truncate font-medium tabular-nums">
                       {metaText(level)}
                     </span>
                   )}

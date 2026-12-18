@@ -141,13 +141,13 @@ export function WorldMap({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="mt-1.5 block text-xs leading-tight font-bold"
+                    className="mx-auto mt-1.5 block w-fit rounded-md bg-(--bg) px-1.5 py-0.5 text-xs leading-tight font-bold"
                   >
                     {topic.title}
                   </span>
                   <span
                     aria-hidden="true"
-                    className="block text-xs tabular-nums text-(--mute)"
+                    className="mx-auto block w-fit rounded-md bg-(--bg) px-1.5 text-xs tabular-nums text-(--mute)"
                   >
                     {stats.ac}/{stats.total}
                   </span>

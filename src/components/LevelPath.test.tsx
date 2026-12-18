@@ -113,15 +113,16 @@ describe("LevelPath", () => {
     const label = screen.getByText("1.2 Advanced");
     expect(label).toBeTruthy();
     expect(screen.queryByText(/Advanced \(Optional\)/)).toBeNull();
-    expect(screen.getByText("· optional")).toBeTruthy();
+    expect(screen.getByText("optional")).toBeTruthy();
     // full label stays in the title attribute
     expect(label.parentElement).toHaveAttribute("title", "§1.2 Advanced (Optional)");
   });
 
-  it("shows ac/total meta for done and progress levels", () => {
+  it("shows ac/total meta for done levels only", () => {
     renderPath();
-    expect(screen.getByText("· 2/2")).toBeTruthy(); // 1.1 done
-    expect(screen.getByText("· 1/2")).toBeTruthy(); // 2.1 progress
+    expect(screen.getByText("2/2")).toBeTruthy(); // 1.1 done
+    expect(screen.queryByText("1/2")).toBeNull(); // 2.1 progress
+    expect(screen.queryByText("0/1")).toBeNull(); // todo
   });
 
   it("shows visible empty suffix", () => {
@@ -131,7 +132,7 @@ describe("LevelPath", () => {
     const ch = buildChapters(emptyTopic, {}, false);
     renderPath({ chapters: ch, continueId: null, selectedId: "e1" });
     expect(screen.getByText("1.1 Nothing")).toBeTruthy();
-    expect(screen.getByText("· no problems with this filter")).toBeTruthy();
+    expect(screen.getByText("no problems with this filter")).toBeTruthy();
   });
 
   describe("progress overlay", () => {
