@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { KeyRound, LogIn, LogOut, RefreshCw, X } from "lucide-react";
 import type { AuthState } from "../types/tracker";
+import type { NodeStats } from "../lib/tree";
+import { formatRelative } from "../lib/time";
 
 interface TopBarProps {
   auth: AuthState;
@@ -12,7 +14,25 @@ interface TopBarProps {
   onImportManual: (session: string, csrf?: string) => Promise<void>;
   onSync: () => void;
   onSignOut: () => void;
+  context:
+    | { screen: "map" }
+    | {
+        screen: "world";
+        worldNumber: number;
+        worldCount: number;
+        title: string;
+        stats: NodeStats;
+        levelsDone: number;
+        levelsTotal: number;
+        complete: boolean;
+      };
+  onBack: () => void;
+  now?: Date;
 }
+
+const FOCUS =
+  "outline-(--wc,var(--ink)) focus-visible:outline-2 focus-visible:outline-offset-2";
+const BTN = `inline-flex items-center gap-1.5 rounded-md border border-(--line) bg-(--panel) px-2.5 py-1.5 text-xs font-medium text-(--ink) hover:bg-(--track) ${FOCUS}`;
 
 export function TopBar({
   auth,
@@ -24,6 +44,9 @@ export function TopBar({
   onImportManual,
   onSync,
   onSignOut,
+  context,
+  onBack,
+  now,
 }: TopBarProps) {
   const [showManual, setShowManual] = useState(false);
   const [sessionInput, setSessionInput] = useState("");
@@ -56,49 +79,99 @@ export function TopBar({
   };
 
   return (
-    <header className="border-b border-slate-200 bg-white px-4 py-2.5">
+    <header className="border-b border-(--line) bg-(--panel) px-4 py-2.5 text-(--ink)">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600 text-xs font-bold text-white">
-            0x3f
-          </span>
-          <h1 className="text-base font-semibold tracking-tight text-slate-900">
-            0x3f LeetCode Tracker
-          </h1>
+        <div className="flex min-w-0 items-center gap-3">
+          {context.screen === "map" ? (
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-(--mute)">
+                0x3f
+              </div>
+              <h1 className="text-base font-semibold tracking-tight">
+                Your Journey
+              </h1>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Back to map"
+                className={BTN}
+              >
+                ← Map
+              </button>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold uppercase tracking-wide text-(--mute)">
+                  {`World ${context.worldNumber} of ${context.worldCount}`}
+                </div>
+                <h1 className="max-w-60 truncate text-base font-semibold tracking-tight">
+                  {context.title}
+                </h1>
+              </div>
+              <div className="flex items-center gap-2 max-[999px]:hidden min-w-20">
+                <div
+                  role="progressbar"
+                  aria-label="World progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={context.stats.percent}
+                  className="h-2 min-w-20 flex-1 overflow-hidden rounded-full bg-(--track)"
+                >
+                  <div
+                    className="bar-fill h-full rounded-full bg-(--ok)"
+                    style={{ width: `${context.stats.percent}%` }}
+                  />
+                </div>
+              </div>
+              <span className="text-xs font-medium tabular-nums text-(--mute)">
+                {`${context.stats.ac}/${context.stats.total}`}
+              </span>
+              <span className="text-xs font-medium tabular-nums text-(--mute)">
+                {`★ ${context.levelsDone}/${context.levelsTotal} levels`}
+              </span>
+              {context.complete && (
+                <span className="rounded-md bg-(--ok) px-2 py-0.5 text-xs font-semibold text-(--on-ok)">
+                  World complete
+                </span>
+              )}
+            </>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100">
+          <label
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-(--line) bg-(--panel) px-2.5 py-1 text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--wc,var(--ink)) hover:bg-(--track)`}
+          >
             <input
               type="checkbox"
               checked={hidePremium}
               onChange={(e) => onToggleHidePremium(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className={`h-3.5 w-3.5 accent-(--ok) ${FOCUS}`}
             />
             Hide Premium
           </label>
 
           {auth.signed_in ? (
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800">
+              <span className="rounded-md border border-(--line) bg-(--bg) px-2.5 py-1 text-xs font-medium tabular-nums">
                 {auth.username ?? "Signed in"}
+                <span className="text-(--mute) max-[999px]:hidden">
+                  {` · synced ${formatRelative(auth.last_synced_at, now ?? new Date())}`}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={onSync}
                 disabled={syncing}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className={`${BTN} disabled:opacity-50`}
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
                 />
                 {syncing ? "Syncing..." : "Sync"}
               </button>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
-              >
+              <button type="button" onClick={onSignOut} className={BTN}>
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
               </button>
@@ -108,17 +181,15 @@ export function TopBar({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                className={`inline-flex items-center gap-1.5 rounded-md bg-(--ok) px-3 py-1.5 text-xs font-semibold text-(--on-ok) hover:opacity-90 ${FOCUS}`}
               >
                 <LogIn className="h-3.5 w-3.5" />
-                {auth.session_expired
-                  ? "Sign in again"
-                  : "Sign in to LeetCode"}
+                {auth.session_expired ? "Sign in again" : "Sign in to LeetCode"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowManual((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className={BTN}
               >
                 <KeyRound className="h-3.5 w-3.5" />
                 Advanced
@@ -129,14 +200,14 @@ export function TopBar({
       </div>
 
       {auth.session_expired && (
-        <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
+        <div className="mt-2 rounded-md border border-(--warn) bg-[color-mix(in_srgb,var(--warn)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
           Your LeetCode session expired. Showing cached progress — sign in again
           to refresh.
         </div>
       )}
 
       {syncError && (
-        <div className="mt-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-700">
+        <div className="mt-2 rounded-md border border-(--hard) bg-[color-mix(in_srgb,var(--hard)_14%,var(--panel))] px-3 py-1.5 text-xs text-(--ink)">
           {syncError}
         </div>
       )}
@@ -144,51 +215,53 @@ export function TopBar({
       {showManual && !auth.signed_in && (
         <form
           onSubmit={handleManualSubmit}
-          className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+          className="mt-3 rounded-lg border border-(--line) bg-(--bg) p-3"
         >
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-xs font-semibold">
               Advanced: Manual Session Cookie Import
             </span>
             <button
               type="button"
               onClick={() => setShowManual(false)}
               aria-label="Close manual cookie form"
-              className="text-slate-400 hover:text-slate-600"
+              className={`rounded text-(--mute) hover:text-(--ink) ${FOCUS}`}
             >
               <X className="h-4 w-4" />
             </button>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="block text-xs text-slate-600">
+            <label className="block text-xs text-(--mute)">
               LEETCODE_SESSION
               <input
                 type="password"
                 value={sessionInput}
                 onChange={(e) => setSessionInput(e.target.value)}
                 placeholder="Paste LEETCODE_SESSION cookie"
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                className={`mt-1 w-full rounded border border-(--line) bg-(--panel) px-2 py-1 text-xs text-(--ink) ${FOCUS}`}
               />
             </label>
-            <label className="block text-xs text-slate-600">
+            <label className="block text-xs text-(--mute)">
               csrftoken (optional)
               <input
                 type="password"
                 value={csrfInput}
                 onChange={(e) => setCsrfInput(e.target.value)}
                 placeholder="Optional csrftoken cookie"
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900"
+                className={`mt-1 w-full rounded border border-(--line) bg-(--panel) px-2 py-1 text-xs text-(--ink) ${FOCUS}`}
               />
             </label>
           </div>
           {manualError && (
-            <p className="mt-2 text-xs text-rose-600">{manualError}</p>
+            <p className="mt-2 text-xs font-medium text-(--hard)">
+              {manualError}
+            </p>
           )}
           <div className="mt-2.5 flex justify-end">
             <button
               type="submit"
               disabled={submittingManual}
-              className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className={`rounded-md bg-(--ink) px-3 py-1 text-xs font-medium text-(--panel) hover:opacity-90 disabled:opacity-50 ${FOCUS}`}
             >
               {submittingManual ? "Verifying..." : "Save & Sync"}
             </button>

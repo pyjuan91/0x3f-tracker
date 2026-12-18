@@ -169,6 +169,8 @@ export default function App() {
         onImportManual={handleImportManual}
         onSync={handleSync}
         onSignOut={handleSignOut}
+        context={{ screen: "map" }}
+        onBack={() => {}}
       />
 
       <div className="flex min-h-0 flex-1">
