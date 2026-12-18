@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Chapter, Level } from "./tree";
-import { PATH_WIDTH, layoutPath } from "./pathLayout";
+import { PATH_WIDTH, layoutPath, pathThrough } from "./pathLayout";
 
 const stats = { ac: 0, attempted: 0, total: 1, percent: 0, isComplete: false };
 
@@ -90,6 +90,11 @@ describe("layoutPath", () => {
     const first = out.nodes.find((n) => !n.side)!;
     expect(out.mainPath.startsWith(`M ${first.x} ${first.y}`)).toBe(true);
     expect(out.mainPath).toContain(" C ");
+  });
+
+  it("mainPath equals pathThrough of the main nodes", () => {
+    const out = layoutPath(synthetic(), null);
+    expect(out.mainPath).toBe(pathThrough(out.nodes.filter((n) => !n.side)));
   });
 
   it("handles empty input", () => {

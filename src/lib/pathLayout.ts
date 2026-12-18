@@ -30,6 +30,18 @@ const MAIN_SIZE = 58;
 const CONTINUE_SIZE = 70;
 const SIDE_SIZE = 44;
 
+export function pathThrough(points: { x: number; y: number }[]): string {
+  if (points.length === 0) return "";
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const dy = b.y - a.y;
+    d += ` C ${a.x} ${a.y + dy / 2}, ${b.x} ${b.y - dy / 2}, ${b.x} ${b.y}`;
+  }
+  return d;
+}
+
 export function layoutPath(
   chapters: Chapter[],
   continueId: string | null,
@@ -79,17 +91,7 @@ export function layoutPath(
     }
   }
 
-  const main = nodes.filter((n) => !n.side);
-  let mainPath = "";
-  if (main.length > 0) {
-    mainPath = `M ${main[0].x} ${main[0].y}`;
-    for (let i = 1; i < main.length; i++) {
-      const a = main[i - 1];
-      const b = main[i];
-      const dy = b.y - a.y;
-      mainPath += ` C ${a.x} ${a.y + dy / 2}, ${b.x} ${b.y - dy / 2}, ${b.x} ${b.y}`;
-    }
-  }
+  const mainPath = pathThrough(nodes.filter((n) => !n.side));
 
   return { nodes, banners, mainPath, height: y + 96 };
 }

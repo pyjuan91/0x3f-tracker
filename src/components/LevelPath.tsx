@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { layoutPath, PATH_WIDTH, type PlacedNode } from "../lib/pathLayout";
-import type { Chapter, Level } from "../lib/tree";
+import { layoutPath, pathThrough, PATH_WIDTH } from "../lib/pathLayout";
+import { isWorldComplete, type Chapter, type Level } from "../lib/tree";
 
 interface LevelPathProps {
   chapters: Chapter[];
@@ -12,18 +12,6 @@ interface LevelPathProps {
 
 const LABEL_WIDTH = 150;
 const EDGE = 4;
-
-function curve(nodes: PlacedNode[]): string {
-  if (nodes.length === 0) return "";
-  let d = `M ${nodes[0].x} ${nodes[0].y}`;
-  for (let i = 1; i < nodes.length; i++) {
-    const a = nodes[i - 1];
-    const b = nodes[i];
-    const dy = b.y - a.y;
-    d += ` C ${a.x} ${a.y + dy / 2}, ${b.x} ${b.y - dy / 2}, ${b.x} ${b.y}`;
-  }
-  return d;
-}
 
 function nodeName(level: Level, isContinue: boolean): string {
   let name = `Level ${level.number} ${level.label}, ${level.required.ac} of ${level.required.total} solved`;
@@ -56,13 +44,20 @@ export function LevelPath({
   const layout = layoutPath(chapters, continueId);
   const main = layout.nodes.filter((n) => !n.side);
   const continueIdx = main.findIndex((n) => n.level.id === continueId);
-  const overlay = curve(continueIdx >= 0 ? main.slice(0, continueIdx + 1) : main);
+  const overlay =
+    continueIdx >= 0
+      ? pathThrough(main.slice(0, continueIdx + 1))
+      : continueId === null && isWorldComplete(chapters)
+        ? pathThrough(main)
+        : "";
 
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const clickedId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (clickedId.current === selectedId) return;
+    const own = clickedId.current === selectedId;
+    clickedId.current = null;
+    if (own) return;
     buttons.current.get(selectedId)?.scrollIntoView?.({ block: "center" });
   }, [selectedId]);
 
@@ -106,6 +101,7 @@ export function LevelPath({
           {overlay && (
             <path
               d={overlay}
+              data-testid="progress-overlay"
               fill="none"
               stroke="var(--wc,var(--ok))"
               strokeWidth={5}
@@ -220,6 +216,8 @@ export function LevelPath({
                 }}
               >
                 {level.number} {level.label}
+                {level.optional && " · optional"}
+                {level.state === "empty" && " · no problems with this filter"}
               </span>
             </button>
           );

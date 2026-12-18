@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LevelPath } from "./LevelPath";
-import { buildChapters, findContinueLevel } from "../lib/tree";
+import { layoutPath, pathThrough } from "../lib/pathLayout";
+import { buildChapters, findContinueLevel, flattenLevels } from "../lib/tree";
 import type { CategoryNode, Problem, SolveStatus } from "../types/tracker";
 
 const prob = (slug: string): Problem => ({
@@ -101,9 +102,79 @@ describe("LevelPath", () => {
     ).not.toHaveAttribute("data-popped");
   });
 
-  it("renders banners and a full overlay when the world is complete", () => {
-    renderPath({ continueId: null });
+  it("renders banners", () => {
+    renderPath();
     expect(screen.getByText("1 · Fixed")).toBeTruthy();
     expect(screen.getByText("2 · Variable")).toBeTruthy();
+  });
+
+  it("shows visible optional label", () => {
+    renderPath();
+    expect(screen.getByText(/1\.2 Advanced \(Optional\) · optional/)).toBeTruthy();
+  });
+
+  it("shows visible empty suffix", () => {
+    const emptyTopic = node("t", "T", [], [
+      node("c1", "1. A", [], [node("e1", "§1.1 Nothing", []), node("e2", "§1.2 Other", [prob("z")])]),
+    ]);
+    const ch = buildChapters(emptyTopic, {}, false);
+    renderPath({ chapters: ch, continueId: null, selectedId: "e1" });
+    expect(screen.getByText(/1\.1 Nothing · no problems with this filter/)).toBeTruthy();
+  });
+
+  describe("progress overlay", () => {
+    const overlayD = () =>
+      screen.queryByTestId("progress-overlay")?.getAttribute("d") ?? null;
+
+    it("is truncated at the Continue node", () => {
+      renderPath();
+      const main = layoutPath(chapters, continueId).nodes.filter((n) => !n.side);
+      const idx = main.findIndex((n) => n.level.id === continueId);
+      expect(overlayD()).toBe(pathThrough(main.slice(0, idx + 1)));
+      expect(overlayD()).not.toBe(pathThrough(main));
+    });
+
+    it("covers the whole main path when the world is complete", () => {
+      const done = buildChapters(topic, { a: "ac", b: "ac", d: "ac", e: "ac", f: "ac" }, false);
+      expect(findContinueLevel(done)).toBeNull();
+      renderPath({ chapters: done, continueId: null });
+      const main = layoutPath(done, null).nodes.filter((n) => !n.side);
+      expect(overlayD()).toBe(pathThrough(main));
+    });
+
+    it("is absent when there is no Continue level and the world is not complete", () => {
+      const none = buildChapters(
+        node("t", "T", [], [node("c", "1. A", [], [node("e1", "§1.1 X", []), node("e2", "§1.2 Y", [])])]),
+        {},
+        false
+      );
+      expect(flattenLevels(none).every((l) => l.state === "empty")).toBe(true);
+      renderPath({ chapters: none, continueId: null, selectedId: "e1" });
+      expect(overlayD()).toBeNull();
+    });
+  });
+
+  describe("auto-scroll", () => {
+    it("scrolls on external selection only, and the own-click guard resets", async () => {
+      const spy = vi.fn();
+      const orig = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = spy;
+      try {
+        const onSelect = vi.fn();
+        const props = { chapters, continueId, poppedIds: new Set<string>(), onSelect };
+        const { rerender } = render(<LevelPath {...props} selectedId="l11" />);
+        expect(spy).toHaveBeenCalledTimes(1); // mount
+        spy.mockClear();
+        await userEvent.click(screen.getByRole("button", { name: /^Level 2\.2/ }));
+        rerender(<LevelPath {...props} selectedId="l22" />);
+        expect(spy).not.toHaveBeenCalled(); // own click
+        rerender(<LevelPath {...props} selectedId="l21" />);
+        expect(spy).toHaveBeenCalledTimes(1); // external
+        rerender(<LevelPath {...props} selectedId="l22" />);
+        expect(spy).toHaveBeenCalledTimes(2); // external back to the clicked id
+      } finally {
+        Element.prototype.scrollIntoView = orig;
+      }
+    });
   });
 });
