@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -98,24 +99,31 @@ export default function App() {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const latest = useRef({ view, hidePremium, problemset, progress });
-  latest.current = { view, hidePremium, problemset, progress };
+  useLayoutEffect(() => {
+    latest.current = { view, hidePremium, problemset, progress };
+  });
+  const mounted = useRef(true);
   const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       if (popTimer.current) clearTimeout(popTimer.current);
-    },
-    []
-  );
+    };
+  }, []);
 
   const runSync = useCallback(async (manual: boolean) => {
     setSyncing(true);
     setSyncError(null);
+    // Snapshot before awaiting: the progress-updated event can land first.
+    const before0 = latest.current;
     try {
       const updated = await tauriApi.syncProgress();
+      if (!mounted.current) return;
       if (manual) {
         const { view: v, hidePremium: hp, problemset: ps, progress: prev } =
-          latest.current;
+          before0;
         const topic =
           v.screen === "world"
             ? ps?.topics.find((t) => t.id === v.topicId)
@@ -139,9 +147,11 @@ export default function App() {
       }
       setProgress(updated);
     } catch (err) {
-      setSyncError(err instanceof Error ? err.message : String(err));
+      if (mounted.current) {
+        setSyncError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setSyncing(false);
+      if (mounted.current) setSyncing(false);
     }
   }, []);
 
@@ -151,11 +161,17 @@ export default function App() {
     let unlistenProgress: (() => void) | null = null;
 
     async function bootstrap() {
-      const [ps, cached, authState] = await Promise.all([
-        tauriApi.getProblemset(),
-        tauriApi.getCachedProgress(),
-        tauriApi.getAuthState(),
-      ]);
+      let ps: ProblemSet, cached: CachedProgress, authState: AuthState;
+      try {
+        [ps, cached, authState] = await Promise.all([
+          tauriApi.getProblemset(),
+          tauriApi.getCachedProgress(),
+          tauriApi.getAuthState(),
+        ]);
+      } catch {
+        if (active) setLoaded(true);
+        return;
+      }
       if (!active) return;
 
       setProblemset(ps);
@@ -262,8 +278,10 @@ export default function App() {
     } catch {
       // Ignore storage errors in restricted contexts
     }
-    setLastWorld(topicId);
-    withViewTransition(() => setView({ screen: "world", topicId, levelId }));
+    withViewTransition(() => {
+      setLastWorld(topicId);
+      setView({ screen: "world", topicId, levelId });
+    });
   };
 
   const handleBack = () => {
@@ -280,7 +298,7 @@ export default function App() {
     const cont = findContinueLevel(chapters);
     const level =
       levels.find((l) => l.id === view.levelId) ?? cont ?? levels[0] ?? null;
-    const required = levels.filter((l) => !l.optional);
+    const required = levels.filter((l) => !l.optional && l.state !== "empty");
     return {
       index,
       topic,

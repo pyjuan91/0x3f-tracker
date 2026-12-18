@@ -103,6 +103,14 @@ const signedOutAuth: AuthState = {
   last_synced_at: null,
 };
 
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
 async function openWorld(user: ReturnType<typeof userEvent.setup>) {
   const nav = await screen.findByRole("navigation", { name: "Worlds" });
   await user.click(
@@ -157,13 +165,30 @@ describe("App integration", () => {
     await user.click(screen.getByRole("checkbox", { name: /Hide Premium/i }));
     expect(screen.queryByText("Find K-Length Substrings")).not.toBeInTheDocument();
     expect(screen.getByText("1 of 2 solved")).toBeInTheDocument();
+  });
+
+  it("selected level stays selected when Hide Premium empties it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
 
     await user.click(
-      screen.getByRole("button", { name: /^Level 2 .*Premium Only/ })
+      await screen.findByRole("button", { name: /^Level 2 .*Premium Only/ })
+    );
+    expect(screen.getByRole("button", { name: /^Level 2 / })).toHaveAttribute(
+      "aria-current",
+      "true"
+    );
+    await user.click(screen.getByRole("checkbox", { name: /Hide Premium/i }));
+
+    expect(screen.getByRole("button", { name: /^Level 2 / })).toHaveAttribute(
+      "aria-current",
+      "true"
     );
     expect(
       screen.getByText(/No problems match the current filter/i)
     ).toBeInTheDocument();
+    expect(screen.getByText("★ 0/1 levels")).toBeInTheDocument();
   });
 
   it("back and escape return to the map", async () => {
@@ -290,32 +315,95 @@ describe("App integration", () => {
     });
   });
 
-  it("no pop on auto-sync", async () => {
+  it("pops even when progress-updated lands before sync resolves", async () => {
     localStorage.setItem("ox3f.hidePremium", "true");
-    vi.mocked(tauriApi.syncProgress).mockResolvedValue({
+    let listener: ((p: CachedProgress) => void) | undefined;
+    vi.mocked(tauriApi.onProgressUpdated).mockImplementation(async (cb) => {
+      listener = cb;
+      return () => {};
+    });
+    const updated: CachedProgress = {
       ...cachedProgress,
       statuses: { "max-vowels": "ac", "k-radius-averages": "ac" },
+    };
+    const d = deferred<CachedProgress>();
+    vi.mocked(tauriApi.syncProgress)
+      .mockResolvedValueOnce(cachedProgress)
+      .mockReturnValueOnce(d.promise);
+
+    const user = userEvent.setup();
+    render(<App />);
+    await openWorld(user);
+    await screen.findByRole("button", { name: /^Level 1 / });
+    const sync = screen.getByRole("button", { name: /^Sync$/ });
+    await waitFor(() => expect(sync).toBeEnabled());
+    await user.click(sync);
+
+    await act(async () => {
+      listener!(updated);
     });
+    await act(async () => {
+      d.resolve(updated);
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Level 1 / })).toHaveAttribute(
+        "data-popped",
+        "true"
+      )
+    );
+  });
+
+  it("no pop on auto-sync", async () => {
+    localStorage.setItem("ox3f.hidePremium", "true");
+    const d = deferred<CachedProgress>();
+    vi.mocked(tauriApi.syncProgress).mockReturnValue(d.promise);
     const user = userEvent.setup();
     render(<App />);
     await openWorld(user);
     const level1 = await screen.findByRole("button", { name: /^Level 1 / });
-    await waitFor(() => expect(level1).toHaveAttribute("data-state", "done"));
-    expect(level1).not.toHaveAttribute("data-popped");
+    expect(level1).toHaveAttribute("data-state", "progress");
+
+    await act(async () => {
+      d.resolve({
+        ...cachedProgress,
+        statuses: { "max-vowels": "ac", "k-radius-averages": "ac" },
+      });
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Level 1 / })).toHaveAttribute(
+        "data-state",
+        "done"
+      )
+    );
+    expect(screen.getByRole("button", { name: /^Level 1 / })).not.toHaveAttribute(
+      "data-popped"
+    );
   });
 
   it("no pop on sign-out", async () => {
+    // A second syncProgress call would complete level 1; sign-out must not trigger one.
+    vi.mocked(tauriApi.syncProgress)
+      .mockResolvedValueOnce(cachedProgress)
+      .mockResolvedValue({
+        ...cachedProgress,
+        statuses: { "max-vowels": "ac", "k-radius-averages": "ac" },
+      });
     vi.mocked(tauriApi.signOut).mockResolvedValue();
     const user = userEvent.setup();
     render(<App />);
     await openWorld(user);
     await screen.findByRole("button", { name: /^Level 1 / });
-    await act(async () => {});
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Sync$/ })).toBeEnabled()
+    );
 
     await user.click(screen.getByRole("button", { name: /Sign Out/i }));
 
     expect(await screen.findByText("0 of 3 solved")).toBeInTheDocument();
-    const level1 = screen.getByRole("button", { name: /^Level 1 / });
-    expect(level1).not.toHaveAttribute("data-popped");
+    expect(tauriApi.syncProgress).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: /^Level 1 / })).not.toHaveAttribute(
+      "data-popped"
+    );
   });
 });
