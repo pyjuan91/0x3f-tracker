@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Dark when chosen in the app (data-theme on <html>), else when the OS is dark. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
 /* Token values: keep in sync with src/lib/theme.ts */
 :root {
   color-scheme: light dark;
@@ -15,10 +27,11 @@
   --easy: #15803d;
   --medium: #b45309;
   --hard: #c0262d;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
+  &[data-theme="light"] { color-scheme: light; }
+  &[data-theme="dark"] { color-scheme: dark; }
+
+  @variant dark {
     --bg: #101828;
     --panel: #16223a;
     --line: #26344f;
@@ -36,9 +49,8 @@
 
 .world {
   --wc: var(--wc-l);
-}
-@media (prefers-color-scheme: dark) {
-  .world {
+
+  @variant dark {
     --wc: var(--wc-d);
   }
 }
