@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AuthState, CachedProgress, ProblemSet } from "../types/tracker";
 
 export function getProblemset(): Promise<ProblemSet> {
@@ -38,6 +39,13 @@ export function syncProgress(): Promise<CachedProgress> {
 
 export function openProblemUrl(slug: string): Promise<void> {
   return invoke<void>("open_problem_url", { slug });
+}
+
+/** Themes the native window (title bar); `null` follows the OS. */
+export async function setWindowTheme(
+  theme: "light" | "dark" | null
+): Promise<void> {
+  await getCurrentWindow().setTheme(theme);
 }
 
 export function onAuthChanged(

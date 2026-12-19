@@ -16,6 +16,13 @@ import * as tauriApi from "./lib/tauri";
 import { PATH_WIDTH } from "./lib/pathLayout";
 import { getWorldStyle, worldColorVars } from "./lib/theme";
 import {
+  applyThemePref,
+  loadThemePref,
+  nextThemePref,
+  saveThemePref,
+  type ThemePref,
+} from "./lib/themePref";
+import {
   buildChapters,
   computeNodeStats,
   findContinueLevel,
@@ -139,6 +146,10 @@ export default function App() {
     () => new Set()
   );
   const [hidePremium, setHidePremium] = useState<boolean>(loadHidePremiumPref);
+  const [themePref, setThemePref] = useState<ThemePref>(loadThemePref);
+  const firstThemeStop = useRef<"light" | "dark">(
+    themePref === "system" ? "light" : themePref
+  );
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -158,6 +169,14 @@ export default function App() {
       if (popTimer.current) clearTimeout(popTimer.current);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    applyThemePref(themePref);
+    // Only the title bar depends on this call; the page is already themed.
+    tauriApi
+      .setWindowTheme(themePref === "system" ? null : themePref)
+      .catch(() => {});
+  }, [themePref]);
 
   const runSync = useCallback(async (manual: boolean) => {
     setSyncing(true);
@@ -282,6 +301,18 @@ export default function App() {
     }
   };
 
+  const handleCycleTheme = () => {
+    if (themePref === "system") {
+      // Valid only here: once setWindowTheme overrides it, macOS reports the
+      // chosen theme instead of the system's.
+      const dark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches;
+      firstThemeStop.current = dark ? "light" : "dark";
+    }
+    const next = nextThemePref(themePref, firstThemeStop.current);
+    saveThemePref(next);
+    setThemePref(next);
+  };
+
   const handleSignIn = async () => {
     setSyncError(null);
     try {
@@ -399,6 +430,8 @@ export default function App() {
         syncError={syncError}
         hidePremium={hidePremium}
         onToggleHidePremium={handleToggleHidePremium}
+        themePref={themePref}
+        onCycleTheme={handleCycleTheme}
         onSignIn={handleSignIn}
         onImportManual={handleImportManual}
         onSync={() => void runSync(true)}

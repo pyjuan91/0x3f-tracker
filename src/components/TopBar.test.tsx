@@ -21,6 +21,8 @@ function renderBar(
     syncError: null,
     hidePremium: false,
     onToggleHidePremium: vi.fn(),
+    themePref: "system",
+    onCycleTheme: vi.fn(),
     onSignIn: vi.fn(),
     onImportManual: vi.fn().mockResolvedValue(undefined),
     onSync: vi.fn(),
@@ -122,6 +124,13 @@ describe("TopBar", () => {
     expect(h1).toHaveAttribute("title", "A Very Long World Title");
   });
 
+  it("long username truncates and exposes the full name", () => {
+    renderBar({ auth: { ...signedOut, signed_in: true, username: "averylongusername" } });
+    const name = screen.getByText("averylongusername");
+    expect(name).toHaveClass("truncate");
+    expect(name).toHaveAttribute("title", "averylongusername");
+  });
+
   it("announces sync errors and expired sessions", () => {
     renderBar({
       syncError: "boom",
@@ -129,5 +138,17 @@ describe("TopBar", () => {
     });
     expect(screen.getByRole("alert")).toHaveTextContent("boom");
     expect(screen.getByRole("status")).toHaveTextContent(/session expired/i);
+  });
+
+  it.each([
+    ["system", "Theme: System"],
+    ["light", "Theme: Light"],
+    ["dark", "Theme: Dark"],
+  ] as const)("theme button names the %s choice and cycles on click", (themePref, name) => {
+    const props = renderBar({ themePref });
+    const button = screen.getByRole("button", { name });
+    expect(button).toHaveAttribute("title", name);
+    fireEvent.click(button);
+    expect(props.onCycleTheme).toHaveBeenCalledTimes(1);
   });
 });

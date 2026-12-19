@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import type { AuthState, CachedProgress, ProblemSet } from "./types/tracker";
 import * as tauriApi from "./lib/tauri";
@@ -14,6 +14,7 @@ vi.mock("./lib/tauri", () => ({
   signOut: vi.fn(),
   syncProgress: vi.fn(),
   openProblemUrl: vi.fn(),
+  setWindowTheme: vi.fn(async () => {}),
   onAuthChanged: vi.fn(async () => () => {}),
   onProgressUpdated: vi.fn(async () => () => {}),
 }));
@@ -122,6 +123,7 @@ describe("App integration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    delete document.documentElement.dataset.theme;
     vi.mocked(tauriApi.getProblemset).mockResolvedValue(mockProblemSet);
     vi.mocked(tauriApi.getCachedProgress).mockResolvedValue(cachedProgress);
     vi.mocked(tauriApi.getAuthState).mockResolvedValue(signedInAuth);
@@ -489,5 +491,70 @@ describe("App integration", () => {
       delete (document as unknown as { startViewTransition?: unknown })
         .startViewTransition;
     }
+  });
+});
+
+describe("theme button", () => {
+  const root = document.documentElement;
+  const systemDark = (dark: boolean) =>
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(prefers-color-scheme: dark)" && dark,
+    }));
+  const themeButton = () => screen.findByRole("button", { name: /^Theme:/ });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    delete root.dataset.theme;
+    vi.mocked(tauriApi.getProblemset).mockResolvedValue(mockProblemSet);
+    vi.mocked(tauriApi.getCachedProgress).mockResolvedValue(cachedProgress);
+    vi.mocked(tauriApi.getAuthState).mockResolvedValue(signedOutAuth);
+    vi.mocked(tauriApi.setWindowTheme).mockResolvedValue();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    [true, ["light", "dark", undefined]],
+    [false, ["dark", "light", undefined]],
+  ] as const)("system dark=%s: first click flips the look, third returns to system", async (dark, stops) => {
+    systemDark(dark);
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await themeButton()).toHaveAccessibleName("Theme: System");
+    expect(root).not.toHaveAttribute("data-theme");
+    for (const stop of stops) {
+      await user.click(await themeButton());
+      expect(root.dataset.theme).toBe(stop);
+      expect(localStorage.getItem("ox3f.theme")).toBe(stop ?? null);
+      expect(tauriApi.setWindowTheme).toHaveBeenLastCalledWith(stop ?? null);
+    }
+  });
+
+  it("restores a saved theme, then still reaches both other choices", async () => {
+    systemDark(true);
+    localStorage.setItem("ox3f.theme", "dark");
+    const user = userEvent.setup();
+    render(<App />);
+    expect(await themeButton()).toHaveAccessibleName("Theme: Dark");
+    expect(root.dataset.theme).toBe("dark");
+    expect(tauriApi.setWindowTheme).toHaveBeenLastCalledWith("dark");
+    await user.click(await themeButton());
+    expect(root.dataset.theme).toBe("light");
+    await user.click(await themeButton());
+    expect(root).not.toHaveAttribute("data-theme");
+  });
+
+  it("still changes the page when the native call and storage both fail", async () => {
+    systemDark(false);
+    vi.mocked(tauriApi.setWindowTheme).mockRejectedValue(new Error("denied"));
+    const blocked = () => {
+      throw new Error("blocked");
+    };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked });
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(await themeButton());
+    expect(root.dataset.theme).toBe("dark");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
