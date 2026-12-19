@@ -62,6 +62,14 @@ describe("LevelPanel", () => {
     expect(within(rowB as HTMLElement).getByLabelText("Premium")).toBeTruthy();
   });
 
+  // WebKit leaves faded text and border colors on the old theme after a switch.
+  it("rows fade only their background", () => {
+    renderPanel({});
+    const row = screen.getByText("Title a").closest("[data-status]");
+    expect(row).toHaveClass("transition-[background-color]");
+    expect(row).not.toHaveClass("transition-colors");
+  });
+
   it("todo rows are Unsolved", () => {
     renderPanel({});
     expect(

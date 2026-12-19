@@ -6,9 +6,10 @@ A lightweight, cross-platform desktop app (built with **Tauri v2**, **Rust**, an
 
 - **Native LeetCode Login**: Opens an embedded `leetcode.com` login window and captures `HttpOnly` session cookies locally on your machine — no remote server, no manual DevTools copy-paste required (with an optional *Advanced* manual cookie import fallback).
 - **Full Progress Sync**: Syncs your complete `AC` / `Attempted` / `Unsolved` status from `leetcode.com` automatically on launch and on demand, with local caching and a built-in WebView fallback for Cloudflare challenges.
-- **File-System Topic Tree**: Browse all 12 core 0x3f algorithm topics in a collapsible hierarchical tree with deduplicated `AC / Total` counts at every level.
+- **Roadmap View**: Browse all 12 core 0x3f algorithm topics as worlds on a map, each with a level path and deduplicated `AC / Total` counts.
 - **AtCoder Problems-Style Tracking**: Accepted problems highlight green with a checkmark; click any problem to open it directly in your default browser.
 - **Hide Premium Toggle**: Exclude LeetCode Premium problems from both the list and `AC / Total` progress denominators.
+- **Light and Dark Themes**: Follows your system by default; switch any time from the top bar.
 - **100% English**: Curated English topic/section headings and official `leetcode.com` English problem titles (CN-only problems filtered out).
 
 ## Install (macOS)

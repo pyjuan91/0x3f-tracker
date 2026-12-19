@@ -29,7 +29,7 @@
       { "name": "dash", "value": "1s linear infinite", "purpose": "Path overlay toward the continue node." }
     ],
     "breakpoints": [
-      { "name": "top-bar-compact", "value": "1000px" },
+      { "name": "top-bar-compact", "value": "1140px" },
       { "name": "window-min", "value": "900x600" }
     ]
   },
@@ -93,7 +93,7 @@
   ],
   "narrative": {
     "northStar": "The Trail Map on the Desk",
-    "overview": "Progress through twelve algorithm topics reads as a journey, yet the surface stays a quiet tool. In light, a warm paper ground (#f6f4ef) with white panels and sand hairlines; in dark, deep navy (#101828) with slightly lifted navy panels. The system follows prefers-color-scheme; there is no manual toggle. Color is rationed: neutrals carry structure, and saturated color appears only where it carries state (progress rings, completed nodes, path progress, bars, focus).",
+    "overview": "Progress through twelve algorithm topics reads as a journey, yet the surface stays a quiet tool. In light, a warm paper ground (#f6f4ef) with white panels and sand hairlines; in dark, deep navy (#101828) with slightly lifted navy panels. The system follows prefers-color-scheme; a top-bar button can override it with light or dark. Color is rationed: neutrals carry structure, and saturated color appears only where it carries state (progress rings, completed nodes, path progress, bars, focus).",
     "keyCharacteristics": [
       "Warm paper in light, deep navy in dark; one set of semantic variables swaps under prefers-color-scheme.",
       "Twelve per-topic hues, each used only as that world's state color (--wc); the neutral --ok green carries state where no world is active.",

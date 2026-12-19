@@ -97,7 +97,7 @@ components:
 
 **Creative North Star: "The Trail Map on the Desk"**
 
-Progress through twelve algorithm topics reads as a journey, yet the surface stays a quiet tool. In light, a warm paper ground (#f6f4ef) with white panels and sand hairlines; in dark, deep navy (#101828) with slightly lifted navy panels. The system follows `prefers-color-scheme`; there is no manual toggle. Color is rationed: neutrals carry structure, and saturated color appears only where it carries state (progress rings, completed nodes, path progress, bars, focus).
+Progress through twelve algorithm topics reads as a journey, yet the surface stays a quiet tool. In light, a warm paper ground (#f6f4ef) with white panels and sand hairlines; in dark, deep navy (#101828) with slightly lifted navy panels. The system follows `prefers-color-scheme`; a top-bar button can override it with light or dark. Color is rationed: neutrals carry structure, and saturated color appears only where it carries state (progress rings, completed nodes, path progress, bars, focus).
 
 The game feel comes from structure, not decoration. Home is a world map: twelve rounded-square badges on a two-row dotted route, with an overall progress footer. Opening a world shows a winding level path of circular nodes with chapter banners, beside the selected level's problem list. After a manual sync, newly completed nodes pop once.
 
@@ -118,7 +118,7 @@ Neutrals do the structural work; hue appears only as progress state.
 - **Progress Green** (#15803d light, #4ade80 dark): `--ok`. Solved checks, the sign-in button, the "World complete" chip, checkbox accent, and the fallback state color when no world is active. Text on it uses `--on-ok` (#ffffff light, #052e16 dark).
 
 ### Secondary
-- **World Hues** (per topic, light/dark pairs in `src/lib/theme.ts`): twelve identities, for example Sliding Window orange (#b84a0a / #fb923c), Binary Search blue (#1d5fd1 / #6ea8fe), Dynamic Programming red (#c0262d / #f87171). Exposed as `--wc` via `light-dark()`. Unknown topics fall back to slate (#5b6472 / #a9b8cc).
+- **World Hues** (per topic, light/dark pairs in `src/lib/theme.ts`): twelve identities, for example Sliding Window orange (#b84a0a / #fb923c), Binary Search blue (#1d5fd1 / #6ea8fe), Dynamic Programming red (#c0262d / #f87171). Exposed as `--wc` via the `dark` variant in `src/index.css`. Unknown topics fall back to slate (#5b6472 / #a9b8cc).
 
 ### Tertiary
 - **Attempt Amber** (#b45309 / #fbbf24): `--warn`, attempted status and session-expired notice, also `--medium`.
@@ -152,7 +152,7 @@ Neutrals do the structural work; hue appears only as progress state.
 
 Full-window flex column (`h-screen`, minimum window 900x600). Home: a top bar, a map region that fills the remaining height, and an overall-progress footer. World badges are absolutely placed by percent on a two-row route (row 1 left to right at roughly y 18-28%, row 2 right to left at y 62-74%).
 
-World screen: a fixed 400px level-path column (scrolls vertically, `border-r`) beside a flexible level panel. Level nodes sit on a winding path (x fractions 0.30-0.66 of the column), 104px between node rows and 56px for chapter banners; optional side levels branch to 16% or 84%. Spacing rhythm is the Tailwind 4px scale: 8/12/16/24 for gaps and panel padding (header px-6 py-4, list p-4, groups spaced 24px). Top bar hides secondary text below 1000px.
+World screen: a fixed 400px level-path column (scrolls vertically, `border-r`) beside a flexible level panel. Level nodes sit on a winding path (x fractions 0.30-0.66 of the column), 104px between node rows and 56px for chapter banners; optional side levels branch to 16% or 84%. Spacing rhythm is the Tailwind 4px scale: 8/12/16/24 for gaps and panel padding (header px-6 py-4, list p-4, groups spaced 24px). Top bar hides secondary text below 1140px.
 
 ## Elevation & Depth
 

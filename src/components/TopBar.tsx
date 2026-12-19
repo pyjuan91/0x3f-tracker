@@ -1,6 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { KeyRound, LogIn, LogOut, RefreshCw, X } from "lucide-react";
+import {
+  KeyRound,
+  LogIn,
+  LogOut,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Sun,
+  X,
+} from "lucide-react";
 import type { AuthState } from "../types/tracker";
+import type { ThemePref } from "../lib/themePref";
 import type { NodeStats } from "../lib/tree";
 import { formatRelative } from "../lib/time";
 
@@ -10,6 +20,8 @@ interface TopBarProps {
   syncError: string | null;
   hidePremium: boolean;
   onToggleHidePremium: (next: boolean) => void;
+  themePref: ThemePref;
+  onCycleTheme: () => void;
   onSignIn: () => void;
   onImportManual: (session: string, csrf?: string) => Promise<void>;
   onSync: () => void;
@@ -34,12 +46,20 @@ const FOCUS =
   "outline-(--wc,var(--ink)) focus-visible:outline-2 focus-visible:outline-offset-2";
 const BTN = `inline-flex items-center gap-1.5 rounded-md border border-(--line) bg-(--panel) px-2.5 py-1.5 text-xs font-medium text-(--ink) hover:bg-(--track) ${FOCUS}`;
 
+const THEME_BUTTON = {
+  system: { Icon: Monitor, label: "Theme: System" },
+  light: { Icon: Sun, label: "Theme: Light" },
+  dark: { Icon: Moon, label: "Theme: Dark" },
+} as const;
+
 export function TopBar({
   auth,
   syncing,
   syncError,
   hidePremium,
   onToggleHidePremium,
+  themePref,
+  onCycleTheme,
   onSignIn,
   onImportManual,
   onSync,
@@ -84,6 +104,8 @@ export function TopBar({
     }
   };
 
+  const { Icon: ThemeIcon, label: themeLabel } = THEME_BUTTON[themePref];
+
   return (
     <header className="border-b border-(--line) bg-(--panel) px-4 py-2.5 text-(--ink)">
       <div className="flex flex-nowrap items-center justify-between gap-3">
@@ -103,12 +125,12 @@ export function TopBar({
                 type="button"
                 onClick={onBack}
                 aria-label="Back to map"
-                className={BTN}
+                className={`${BTN} shrink-0 whitespace-nowrap`}
               >
                 ← Map
               </button>
               <div className="min-w-0">
-                <div className="text-xs font-semibold uppercase tracking-wide text-(--mute)">
+                <div className="text-xs font-semibold uppercase tracking-wide whitespace-nowrap text-(--mute)">
                   {`World ${context.worldNumber} of ${context.worldCount}`}
                 </div>
                 <h1
@@ -118,7 +140,7 @@ export function TopBar({
                   {context.title}
                 </h1>
               </div>
-              <div className="flex items-center gap-2 max-[1000px]:hidden min-w-20">
+              <div className="flex items-center gap-2 max-[1140px]:hidden min-w-20">
                 <div
                   role="progressbar"
                   aria-label="World progress"
@@ -136,9 +158,14 @@ export function TopBar({
               <span className="shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute)">
                 {`${context.stats.ac}/${context.stats.total}`}
               </span>
-              <span className="shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute)">
+              {/* Narrow windows: "World complete" already says every level is done. */}
+              <span
+                className={`shrink-0 text-xs font-medium whitespace-nowrap tabular-nums text-(--mute) ${
+                  context.complete ? "max-[1240px]:hidden" : ""
+                }`}
+              >
                 {`★ ${context.levelsDone}/${context.levelsTotal}`}
-                <span className="max-[1000px]:hidden">{" levels"}</span>
+                <span className="max-[1140px]:hidden">{" levels"}</span>
               </span>
               {context.complete && (
                 <span className="shrink-0 rounded-md bg-(--ok) px-2 py-0.5 whitespace-nowrap text-xs font-semibold text-(--on-ok)">
@@ -150,6 +177,15 @@ export function TopBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onCycleTheme}
+            aria-label={themeLabel}
+            title={themeLabel}
+            className={BTN}
+          >
+            <ThemeIcon className="h-4 w-4" />
+          </button>
           <label
             className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-(--line) bg-(--panel) px-2.5 py-1 text-xs font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--wc,var(--ink)) hover:bg-(--track)`}
           >
@@ -164,9 +200,14 @@ export function TopBar({
 
           {auth.signed_in ? (
             <div className="flex items-center gap-2">
-              <span className="rounded-md border border-(--line) bg-(--bg) px-2.5 py-1 text-xs font-medium tabular-nums">
-                {auth.username ?? "Signed in"}
-                <span className="text-(--mute) max-[1000px]:hidden">
+              <span className="inline-flex rounded-md border border-(--line) bg-(--bg) px-2.5 py-1 text-xs font-medium whitespace-nowrap tabular-nums">
+                <span
+                  title={auth.username ?? undefined}
+                  className="max-w-40 truncate max-[1140px]:max-w-16"
+                >
+                  {auth.username ?? "Signed in"}
+                </span>
+                <span className="whitespace-pre text-(--mute) max-[1140px]:hidden">
                   {` · synced ${formatRelative(auth.last_synced_at, now ?? tick)}`}
                 </span>
               </span>

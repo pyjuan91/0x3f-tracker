@@ -112,7 +112,7 @@ export function LevelPanel({
                         <li
                           key={`${group.id}-${problem.slug}-${idx}`}
                           data-status={status}
-                          className="group/row relative grid grid-cols-[20px_2.75rem_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 px-3 py-2 text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--wc)_10%,transparent)]"
+                          className="group/row relative grid grid-cols-[20px_2.75rem_minmax(0,1fr)_3.5rem_2.5rem] items-center gap-2 px-3 py-2 text-sm transition-[background-color] hover:bg-[color-mix(in_srgb,var(--wc)_10%,transparent)]"
                         >
                           <span className="flex justify-center">
                             {status === "ac" ? (
