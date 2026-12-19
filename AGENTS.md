@@ -7,8 +7,8 @@
 ## Repository Layout
 
 - `src/` — React + TypeScript frontend:
-  - `src/App.tsx` — root state, Tauri event listeners, sync lifecycle, `ox3f.hidePremium` persistence
-  - `src/components/{TopBar,TopicTree,ProblemPane}.tsx` — UI panes
+  - `src/App.tsx` — root state, Tauri event listeners, sync lifecycle, map/world navigation, `ox3f.hidePremium` and `ox3f.lastWorld` persistence
+  - `src/components/{TopBar,WorldMap,LevelPath,LevelPanel}.tsx` — UI panes (world map home; level path + problem list per topic)
   - `src/lib/tauri.ts` — typed wrappers for Tauri IPC commands and events
   - `src/lib/tree.ts` — tree traversal, deduplicated stats, and premium filtering (`src/lib/tree.test.ts`)
   - `src/types/tracker.ts` — TypeScript domain types mirroring Rust models

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T00:00:00Z",
+  "title": "Design System: 0x3f LeetCode Tracker",
+  "extensions": {
+    "colorMeta": {
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#f6f4ef", "tonalRamp": ["#1d1b17", "#38342c", "#625c51", "#8d8678", "#b9b2a3", "#e2ddd2", "#efebe2", "#f6f4ef"] },
+      "navy": { "role": "neutral", "displayName": "Deep Navy", "canonical": "#101828", "tonalRamp": ["#101828", "#16223a", "#223150", "#26344f", "#5d6f8c", "#a9b8cc", "#d5deea", "#f1f4f9"] },
+      "ok": { "role": "primary", "displayName": "Progress Green", "canonical": "#15803d", "tonalRamp": ["#052e16", "#0f5a2b", "#15803d", "#1fa34f", "#4ade80", "#86efac", "#bbf7d0", "#f0fdf4"] },
+      "warn": { "role": "tertiary", "displayName": "Attempt Amber", "canonical": "#b45309", "tonalRamp": ["#451a03", "#78350f", "#b45309", "#d97706", "#fbbf24", "#fcd34d", "#fde68a", "#fffbeb"] },
+      "hard": { "role": "tertiary", "displayName": "Alarm Red", "canonical": "#c0262d", "tonalRamp": ["#450a0a", "#7f1d1d", "#c0262d", "#dc4a4f", "#f87171", "#fca5a5", "#fecaca", "#fef2f2"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Level name in the panel header." },
+      "heading": { "displayName": "Heading", "purpose": "Screen title in the top bar." },
+      "body": { "displayName": "Body", "purpose": "Problem rows and empty states." },
+      "label": { "displayName": "Label", "purpose": "Counts, buttons, node captions." },
+      "badge-code": { "displayName": "Badge Code", "purpose": "World code inside map badges." }
+    },
+    "shadows": [
+      { "name": "selected-level", "value": "0 0 0 3px var(--bg), 0 0 0 6px var(--ink)", "purpose": "Selected level node." },
+      { "name": "current-world", "value": "0 0 0 3px var(--bg), 0 0 0 5px var(--wc)", "purpose": "Current world badge." },
+      { "name": "continue-pulse", "value": "0 0 0 10px transparent from 0 0 0 0 color-mix(in srgb, var(--wc) 45%, transparent)", "purpose": "Pulse on the continue node, 1.6s." }
+    ],
+    "motion": [
+      { "name": "ease-progress", "value": "400ms cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Ring and bar fill, node pop." },
+      { "name": "lift", "value": "150ms translateY(-3px)", "purpose": "Hover on badges and nodes." },
+      { "name": "bob", "value": "1.4s ease-in-out infinite", "purpose": "Continue tag." },
+      { "name": "dash", "value": "1s linear infinite", "purpose": "Path overlay toward the continue node." }
+    ],
+    "breakpoints": [
+      { "name": "top-bar-compact", "value": "1000px" },
+      { "name": "window-min", "value": "900x600" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default quiet control: sync, sign out, back.",
+      "html": "<button class=\"ds-btn\">Sync</button>",
+      "css": ".ds-btn{background:#fff;color:#1d1b17;border:1px solid #e2ddd2;border-radius:6px;padding:6px 10px;font:500 12px -apple-system,system-ui,sans-serif}.ds-btn:hover{background:#e8e3d8}.ds-btn:focus-visible{outline:2px solid #1d1b17;outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sign in to LeetCode.",
+      "html": "<button class=\"ds-btn-p\">Sign in to LeetCode</button>",
+      "css": ".ds-btn-p{background:#15803d;color:#fff;border:0;border-radius:6px;padding:6px 12px;font:600 12px -apple-system,system-ui,sans-serif}.ds-btn-p:hover{opacity:.9}.ds-btn-p:focus-visible{outline:2px solid #1d1b17;outline-offset:2px}"
+    },
+    {
+      "name": "World Badge",
+      "kind": "custom",
+      "refersTo": "world-badge",
+      "description": "Map badge with conic progress ring and world code.",
+      "html": "<div class=\"ds-badge\"><span class=\"ds-face\">BS</span></div>",
+      "css": ".ds-badge{width:60px;height:60px;border-radius:18px;padding:4px;box-sizing:border-box;background:conic-gradient(#1d5fd1 62%,#e8e3d8 0)}.ds-face{display:grid;place-items:center;width:100%;height:100%;border-radius:14px;background:#fff;color:#1d5fd1;font:900 15px -apple-system,system-ui,sans-serif}"
+    },
+    {
+      "name": "Level Node (in progress)",
+      "kind": "custom",
+      "refersTo": "level-node",
+      "description": "Circular node with conic ring and solved count.",
+      "html": "<div class=\"ds-node\"><span>3</span></div>",
+      "css": ".ds-node{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:9999px;background:conic-gradient(#1d5fd1 40%,#e8e3d8 0);font:800 14px -apple-system,system-ui,sans-serif;color:#1d1b17}.ds-node::before{content:'';position:absolute;inset:7px;border-radius:9999px;background:#fff}.ds-node span{position:relative}"
+    },
+    {
+      "name": "Level Node (done)",
+      "kind": "custom",
+      "refersTo": "level-node",
+      "description": "Completed node filled with the world hue.",
+      "html": "<div class=\"ds-done\">✓</div>",
+      "css": ".ds-done{display:grid;place-items:center;width:58px;height:58px;border-radius:9999px;background:#1d5fd1;color:#fff;font:800 16px -apple-system,system-ui,sans-serif}"
+    },
+    {
+      "name": "Progress Bar",
+      "kind": "custom",
+      "refersTo": "progress-bar",
+      "description": "8px track with world-hue fill.",
+      "html": "<div class=\"ds-bar\"><div class=\"ds-fill\"></div></div>",
+      "css": ".ds-bar{height:8px;width:200px;border-radius:9999px;background:#e8e3d8;overflow:hidden}.ds-fill{height:100%;width:60%;border-radius:9999px;background:#1d5fd1}"
+    },
+    {
+      "name": "Problem Group Card",
+      "kind": "card",
+      "refersTo": "problem-card",
+      "description": "Bordered card of problem rows.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-row\"><span>1</span><span>Two Sum</span><span class=\"ds-e\">Easy</span></div></div>",
+      "css": ".ds-card{background:#fff;border:1px solid #e2ddd2;border-radius:8px;overflow:hidden;width:320px;font:14px -apple-system,system-ui,sans-serif;color:#1d1b17}.ds-row{display:grid;grid-template-columns:2rem 1fr 3rem;gap:8px;padding:8px 12px}.ds-e{color:#15803d;font-size:12px;font-weight:500}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Trail Map on the Desk",
+    "overview": "Progress through twelve algorithm topics reads as a journey, yet the surface stays a quiet tool. In light, a warm paper ground (#f6f4ef) with white panels and sand hairlines; in dark, deep navy (#101828) with slightly lifted navy panels. The system follows prefers-color-scheme; there is no manual toggle. Color is rationed: neutrals carry structure, and saturated color appears only where it carries state (progress rings, completed nodes, path progress, bars, focus).",
+    "keyCharacteristics": [
+      "Warm paper in light, deep navy in dark; one set of semantic variables swaps under prefers-color-scheme.",
+      "Twelve per-topic hues, each used only as that world's state color (--wc); the neutral --ok green carries state where no world is active.",
+      "Flat: depth comes from hairline borders and tonal panels; the only shadows are selection and pulse rings.",
+      "Progress as shape: conic rings, filled bars, dashed path overlay.",
+      "Motion marks state changes and respects prefers-reduced-motion."
+    ],
+    "rules": [
+      { "name": "The State-Only Color Rule", "body": "Saturated color appears only when it states progress (ring, node, bar, path, check) or focus. Never use a world hue or --ok for decoration or layout.", "section": "colors" },
+      { "name": "The Paired Variable Rule", "body": "Components read var(--bg|panel|line|track|ink|mute|ok|warn|hard|wc); hex lives only in src/index.css and src/lib/theme.ts, kept in sync.", "section": "colors" },
+      { "name": "The No-Drop-Shadow Rule", "body": "Shadows exist only as concentric selection and pulse rings. Hover lifts a node 3px by transform, never by shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use --wc only for the active world's state and focus, and --ok as the neutral state fallback.",
+      "Do draw progress as ring, bar, or path fill with the 400ms ease cubic-bezier(0.2, 0.8, 0.2, 1).",
+      "Do keep text on --ink or --mute; keep numerals tabular.",
+      "Do disable all animation under prefers-reduced-motion.",
+      "Do give every state-bearing shape a text or aria equivalent (labels carry solved counts and \"current\", \"optional\")."
+    ],
+    "donts": [
+      "Don't add ornament color, gradients, or illustration; the only gradients are conic progress and a 12% world-hue wash behind the level path.",
+      "Don't use drop shadows beyond the three ring shadows listed.",
+      "Don't introduce a second font family or proportional digits in counts.",
+      "Don't hide the plain problem list behind more than one click."
+    ]
+  }
+}
